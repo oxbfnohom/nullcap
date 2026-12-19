@@ -96,6 +96,6 @@ NullCap is production-hardened (`SQLite WAL` + `AES-256-GCM` + `SIWE`) and ships
 ✅ 37/37 Hardhat FHEVM + 33/33 Backend + 9/9 SDK + 8/8 MV3 Extension Tests (87/87 passing!)
 ✅ **25 Live Zama FHEVM TXs** (4 Sourcify `exact_match` contracts incl. `NullCapDarkPool` & `NullCapAegis`) + **5 Live EIP-7702 Rescue TXs** on BSC Testnet 97
 🔗 Repo: https://github.com/oxbfnohom/nullcap
-🚀 Live App: https://nullcap.vercel.app
+🚀 Live App: https://nullcap-livid.vercel.app
 
 Built for the @BNBCHAIN Privacy Hackathon with @zama_fhe, @nymproject & @anoma! #BNBChain #Zama #Nym #AnomaPay #FHE #AIAgents

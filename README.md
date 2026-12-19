@@ -4,6 +4,9 @@
 
 Built for the **BNB Chain Privacy Hackathon** (Targeting **Zama — Confidential Onchain Finance ($10k)**, **Nym — Network Privacy for Wallets, Apps, and Agents ($10k)**, and **AnomaPay — Onchain Privacy Made Easy ($10k)**).
 
+- **Live Public App (Vercel):** https://nullcap-livid.vercel.app
+- **1-Click Backend Deploy (Render Docker + Nym 5-Hop + SQLite WAL + 22-Tool MCP):** https://render.com/deploy?repo=https://github.com/oxbfnohom/nullcap
+
 ---
 
 ## Live Verified Deployments on BNB Smart Chain Testnet (Chain ID 97)
