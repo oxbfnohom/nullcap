@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Check, Command, Copy, CreditCard, ExternalLink, Globe, Lock, RefreshCw, Search, ShieldCheck, Terminal } from 'lucide-react';
+import { BookOpen, Check, Command, Compass, Copy, CreditCard, ExternalLink, Globe, Lock, RefreshCw, Search, ShieldCheck, Terminal } from 'lucide-react';
 import QRCode from 'qrcode';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
@@ -31,6 +31,7 @@ import {
   ShinyText,
 } from './components/ReactBits';
 import { CommandAction, CommandPalette } from './components/CommandPalette';
+import { BeginnerGuideTour } from './components/BeginnerGuideTour';
 import { McpConnectHub } from './components/McpConnectHub';
 import { VERIFIED_CHAIN97_SNAPSHOT } from './fallbackSnapshot';
 import { readJsonSafe, runClientSideAntiDrainFallback } from './utils/safeFetch';
@@ -267,6 +268,30 @@ export default function App() {
   const [mcpOutput, setMcpOutput] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [cmdOpen, setCmdOpen] = useState<boolean>(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
+  const [tourStep, setTourStep] = useState<number>(0);
+
+  const goToTourStep = (nextStep: number) => {
+    const clamped = Math.max(0, Math.min(4, nextStep));
+    setTourStep(clamped);
+    toggleUiMode('pro');
+    if (clamped === 0) switchTab('card');
+    else if (clamped === 1) switchTab('scan');
+    else if (clamped === 2) switchTab('card');
+    else if (clamped === 3) {
+      setFinanceView('card');
+      switchTab('setup');
+    } else if (clamped === 4) {
+      setStealthSubTab('anomapay');
+      switchTab('stealth');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startBeginnerTour = () => {
+    setTourOpen(true);
+    goToTourStep(0);
+  };
 
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -1978,14 +2003,11 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  toggleUiMode('pro');
-                  switchTab('docs');
-                }}
+                onClick={startBeginnerTour}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-2)] px-2.5 py-1 text-[0.68rem] text-[var(--ink)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
               >
-                <BookOpen size={11} style={{ color: 'var(--blue-fg)' }} />
-                <span>Beginner Guide</span>
+                <Compass size={11} style={{ color: 'var(--blue-fg)' }} />
+                <span>Interactive Guide</span>
               </button>
               <button
                 type="button"
@@ -2020,9 +2042,6 @@ export default function App() {
             </SlidingTab>
             <SlidingTab active={tab === 'setup'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('setup')}>
               FINANCE &amp; MCP
-            </SlidingTab>
-            <SlidingTab active={tab === 'docs'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('docs')}>
-              DOCS
             </SlidingTab>
             <SlidingTab active={tab === 'judge'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('judge')}>
               JUDGE
@@ -3600,10 +3619,11 @@ export default function App() {
         </motion.section>
       )}
 
-      {/* TAB 4: DOCS & BEGINNER GUIDE (/docs) */}
+      {/* TAB 4: DOCS & USE CASES (/docs — accessible via bottom footer & /docs route) */}
       {tab === 'docs' && (
         <DocsTab
           apiBase={API_BASE}
+          mcpEndpointUrl={liveMcpEndpointUrl}
           tabDir={tabDir}
           onNavigateTab={(target, sub) => {
             toggleUiMode('pro');
@@ -3616,6 +3636,7 @@ export default function App() {
             toggleUiMode('simple');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          onStartTour={startBeginnerTour}
         />
       )}
 
@@ -3795,16 +3816,26 @@ export default function App() {
               },
             },
             {
+              id: 'interactive-tour',
+              group: 'Navigation & Mode',
+              title: 'Start Interactive Beginner Guide (5 Live Steps)',
+              subtitle: 'Hands-on guided tour: scam blocking, encrypted balance & 1-click AI setup',
+              keywords: 'tour guide beginner interactive walkthrough help onboarding',
+              icon: <Compass size={15} />,
+              run: () => startBeginnerTour(),
+            },
+            {
               id: 'docs-guide',
               group: 'Navigation & Mode',
-              title: 'Open In-App Docs & Beginner Guide (/docs)',
-              subtitle: 'Zero-jargon 4-step walkthrough, glossary, verified contracts & 22-tool MCP docs',
-              keywords: 'docs guide beginner help tutorial glossary contracts mcp api faq',
+              title: 'Open NullCap Docs & Use Cases (/docs)',
+              subtitle: 'Overview, use cases solved, architecture, verified contracts & 22 MCP tools',
+              keywords: 'docs guide overview use cases contracts mcp api faq github',
               shortcut: '/docs',
               icon: <BookOpen size={15} />,
               run: () => {
                 toggleUiMode('pro');
                 switchTab('docs');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
               },
             },
             {
@@ -3845,30 +3876,135 @@ export default function App() {
         }
       />
 
-      {/* Footer */}
-      <footer className="footer">
-        <span>NULLCAP · ZAMA FHEVM + NYM MIXNET + EIP-7702 GUARD</span>
-        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-          <a
-            href="/docs"
-            onClick={(e) => {
-              e.preventDefault();
-              toggleUiMode('pro');
-              switchTab('docs');
-            }}
-          >
-            OPEN /DOCS
-          </a>
-          <a
-            href="/judge"
-            onClick={(e) => {
-              e.preventDefault();
-              toggleUiMode('pro');
-              switchTab('judge');
-            }}
-          >
-            OPEN /JUDGE
-          </a>
+      {/* Interactive Step-by-Step Beginner Walkthrough Dock */}
+      <BeginnerGuideTour
+        open={tourOpen}
+        step={tourStep}
+        hideAmounts={hideAmounts}
+        onStepChange={goToTourStep}
+        onClose={() => setTourOpen(false)}
+        onRunPhishingDemo={() => {
+          void runSmartAntiDrain({ inputOverride: 'https://p\u0430ncakeswap.finance' });
+        }}
+        onRunSafeSiteDemo={() => {
+          void runSmartAntiDrain({ inputOverride: 'https://reactbits.dev' });
+        }}
+        onToggleEncryptedView={() => setHideAmounts((prev) => !prev)}
+        onOpenSimpleMode={() => {
+          toggleUiMode('simple');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenDocs={() => {
+          toggleUiMode('pro');
+          switchTab('docs');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      {/* Bottom Documentation & GitHub Footer */}
+      <footer className="rb-footer" aria-label="Documentation and GitHub Footer">
+        <div className="rb-footer-grid">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="brand-mark !w-6 !h-6 !text-xs">N</div>
+              <strong className="font-mono text-xs tracking-widest uppercase text-[var(--ink)]">NULLCAP</strong>
+            </div>
+            <p className="m-0 text-xs text-[var(--ink-muted)] max-w-xs leading-relaxed">
+              Confidential spending layer, Nym 5-hop RPC shield, official AnomaPay ARM studio, and 16-vector anti-drain firewall for BNB Chain wallets &amp; AI agents.
+            </p>
+          </div>
+
+          <div>
+            <div className="rb-footer-heading">Documentation &amp; Guide</div>
+            <div className="rb-footer-links">
+              <a
+                href="/docs"
+                className="rb-footer-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  toggleUiMode('pro');
+                  switchTab('docs');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <BookOpen size={13} /> Overview &amp; Use Cases (/docs)
+              </a>
+              <button
+                type="button"
+                className="rb-footer-link"
+                onClick={startBeginnerTour}
+              >
+                <Compass size={13} /> Interactive Beginner Guide
+              </button>
+              <button
+                type="button"
+                className="rb-footer-link"
+                onClick={() => {
+                  toggleUiMode('pro');
+                  setFinanceView('card');
+                  switchTab('setup');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <Terminal size={13} /> 22-Tool MCP Agent Setup
+              </button>
+              <a
+                href="/judge"
+                className="rb-footer-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  toggleUiMode('pro');
+                  switchTab('judge');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <ShieldCheck size={13} /> Judge Console (/judge)
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div className="rb-footer-heading">Open Source &amp; On-Chain</div>
+            <div className="rb-footer-links">
+              <a
+                href="https://github.com/oxbfnohom/nullcap"
+                target="_blank"
+                rel="noreferrer"
+                className="rb-footer-link"
+              >
+                GitHub Repository (oxbfnohom/nullcap) <ExternalLink size={12} />
+              </a>
+              <a
+                href="https://render.com/deploy?repo=https://github.com/oxbfnohom/nullcap"
+                target="_blank"
+                rel="noreferrer"
+                className="rb-footer-link"
+              >
+                Deploy Backend (Render Blueprint) <ExternalLink size={12} />
+              </a>
+              <a
+                href="https://testnet.bscscan.com/address/0x9a4D4f7BA271a5361cad9fa54134a9556fFc13fe"
+                target="_blank"
+                rel="noreferrer"
+                className="rb-footer-link"
+              >
+                NullCapVault on BscScan (Chain 97) <ExternalLink size={12} />
+              </a>
+              <a
+                href="https://repo.sourcify.dev/97/0x9a4D4f7BA271a5361cad9fa54134a9556fFc13fe"
+                target="_blank"
+                rel="noreferrer"
+                className="rb-footer-link"
+              >
+                Sourcify Exact Match Verification <ExternalLink size={12} />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="rb-footer-bottom">
+          <span>NULLCAP · ZAMA FHEVM + NYM 5-HOP MIXNET + ANOMAPAY ARM + EIP-7702 GUARD</span>
+          <span>BNB CHAIN PRIVACY HACKATHON · 87/87 TESTS · 30 LIVE CHAIN 97 TXS</span>
         </div>
       </footer>
 
