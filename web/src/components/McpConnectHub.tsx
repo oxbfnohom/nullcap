@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Link2, Terminal } from 'lucide-react';
 import { FRAMER_EASE, SPRING_SNAPPY } from '../MotionPrimitives';
-import { readJsonSafe } from '../utils/safeFetch';
+import { BACKEND_STANDBY_MESSAGE, readJsonSafe } from '../utils/safeFetch';
 
 export type McpAgentId = 'claude-code' | 'codex' | 'hermes' | 'other';
 type OtherFormatId = 'http-json' | 'stdio-bridge' | 'direct-api';
@@ -253,6 +253,12 @@ export function McpConnectHub({ endpointUrl, apiBase }: McpConnectHubProps) {
   };
 
   const handleTestLive = async () => {
+    const isLocalHost =
+      typeof window !== 'undefined' && /localhost|127\.0\.0\.1/.test(window.location.hostname);
+    if (!apiBase && !isLocalHost) {
+      setPingStatus({ ok: false, text: BACKEND_STANDBY_MESSAGE });
+      return;
+    }
     setPinging(true);
     try {
       const res = await fetch(`${apiBase}/mcp`, {
