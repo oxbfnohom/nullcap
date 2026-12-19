@@ -102,6 +102,7 @@ function getInitialTheme(): ThemeMode {
 
 export default function App() {
   const [state, setState] = useState<AppState | null>(null);
+  const [backendLive, setBackendLive] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -356,7 +357,9 @@ export default function App() {
       }
       const data: AppState = await res.json();
       setState(data);
+      setBackendLive(true);
     } catch {
+      setBackendLive(false);
       setState((prev) => prev || VERIFIED_CHAIN97_SNAPSHOT);
       setStatusMessage((prev) =>
         prev ||
@@ -410,7 +413,13 @@ export default function App() {
 
   useEffect(() => {
     fetchState();
-    // Real-time Server-Sent Events (SSE) subscription for instant (<20ms) MCP, RPC Firewall & settlement updates
+    const timer = window.setInterval(fetchState, 12000);
+    return () => window.clearInterval(timer);
+  }, [fetchState]);
+
+  useEffect(() => {
+    if (!backendLive) return;
+    // Real-time Server-Sent Events (SSE) subscription ONLY when live Express backend is reachable
     let es: EventSource | null = null;
     let toastTimer: number | null = null;
     try {
@@ -436,15 +445,13 @@ export default function App() {
         });
       }
     } catch {
-      // fallback to polling below
+      // fallback to polling above
     }
-    const timer = window.setInterval(fetchState, 12000);
     return () => {
       if (es) es.close();
       if (toastTimer) window.clearTimeout(toastTimer);
-      window.clearInterval(timer);
     };
-  }, [fetchState]);
+  }, [backendLive, fetchState]);
 
   const copyText = async (key: string, value: string) => {
     try {

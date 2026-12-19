@@ -135,7 +135,7 @@ export function JudgeTab({
           <strong>Architecture Transparency (Instant Sandbox vs Live Chain 97):</strong> Fast playground buttons in{' '}
           <code>AI CARD</code> run a local FHE state mirror (sub-second UX, zero tBNB wait), while{' '}
           <strong>Live Chain 97 / Live Zama KMS / Live Nym RPC</strong> buttons &amp; all{' '}
-          <strong>30 BscScan TX links below</strong> execute directly against our 4 Sourcify{' '}
+          <strong>30 verified BSC Testnet TXs (18 below + Phantom Chaff, Dark-Pool &amp; Aegis in STEALTH LAB)</strong> execute directly against our 4 Sourcify{' '}
           <code>exact_match</code> contracts on BNB Smart Chain Testnet (Chain 97) &amp; Zama Gateway 10901.
         </div>
 
