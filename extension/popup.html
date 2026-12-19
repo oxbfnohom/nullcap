@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>NullCap Anti-Drain Firewall</title>
+    <style>
+      body {
+        width: 344px;
+        margin: 0;
+        padding: 14px;
+        background: #08080a;
+        color: #f5f5f7;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-size: 14px;
+      }
+      .badge::before {
+        content: 'N';
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #09090b;
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .card {
+        background: #111114;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 11px 12px;
+        margin-bottom: 10px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .stat {
+        background: #17171c;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 10px;
+        padding: 10px 8px;
+        text-align: center;
+        font-size: 11px;
+        color: #9898a3;
+      }
+      .stat strong {
+        display: block;
+        font-size: 20px;
+        color: #f5f5f7;
+        margin-bottom: 2px;
+      }
+      .pill {
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        border-radius: 8px;
+        padding: 5px 11px;
+        font-weight: 600;
+        font-size: 11px;
+        cursor: pointer;
+        background: rgba(34, 197, 94, 0.14);
+        color: #4ade80;
+      }
+      .pill.off {
+        background: rgba(244, 63, 94, 0.14);
+        border-color: rgba(251, 113, 133, 0.36);
+        color: #fda4af;
+      }
+      .pill.primary {
+        background: #ffffff;
+        color: #09090b;
+        border-color: transparent;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        background: #17171c;
+        color: #f5f5f7;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 7px 9px;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        margin-top: 5px;
+      }
+      .events {
+        max-height: 150px;
+        overflow-y: auto;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        color: #9898a3;
+      }
+      .ev-row {
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <div class="badge">NullCap Shield</div>
+      <button id="toggleBtn" class="pill">Guard On</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat" style="border-color: rgba(244, 63, 94, 0.3)">
+        <strong id="blockedCount" style="color: #fda4af">0</strong>
+        Drains Blocked
+      </div>
+      <div class="stat" style="border-color: rgba(52, 211, 153, 0.3)">
+        <strong id="allowedCount" style="color: #4ade80">0</strong>
+        Safe Verified
+      </div>
+    </div>
+
+    <div class="card">
+      <label style="font-weight: 600; font-size: 11px; color: #9898a3">NULLCAP GUARD API URL</label>
+      <input id="apiBaseInput" value="http://localhost:4020" />
+      <div style="display: flex; gap: 6px; margin-top: 8px">
+        <button id="saveApiBtn" class="pill primary">Save URL</button>
+        <a
+          href="http://localhost:5173/"
+          target="_blank"
+          rel="noreferrer"
+          style="margin-left: auto; font-weight: 600; color: #60c5ff; align-self: center; font-size: 11px; text-decoration: none"
+          >Open Dashboard ↗</a
+        >
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight: 600; font-size: 11px; color: #9898a3; margin-bottom: 6px">RECENT INTERCEPTED TXS</div>
+      <div id="eventsList" class="events">Listening on window.ethereum &amp; EIP-6963 wallets…</div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

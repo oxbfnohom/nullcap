@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: nullcap-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4020
+      - key: BSC_TESTNET_RPC
+        value: https://bsc-testnet-rpc.publicnode.com
+      - key: BSC_MAINNET_RPC
+        value: https://bsc-rpc.publicnode.com
+      # Optional: set DEPLOYER_PRIVATE_KEY in Render dashboard ONLY if enabling on-demand Chain 97 sponsor TXs

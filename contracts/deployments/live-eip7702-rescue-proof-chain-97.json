@@ -1,0 +1,41 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "hardfork": "Pascal (EIP-7702 Type-4 Native)",
+  "executedAt": "2026-12-17T19:17:32.031Z",
+  "sponsorRelayerAddress": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b",
+  "sponsorRemainingTbnb": "0.0850319652",
+  "freshVictimAddress": "0x710BfD1B4EAf584348282D256079eAE01C7aDc3b",
+  "victimBscScanUrl": "https://testnet.bscscan.com/address/0x710BfD1B4EAf584348282D256079eAE01C7aDc3b",
+  "forwarderContract": {
+    "address": "0xdfdbc8f9561253ea8109639a8528f1dace91715e",
+    "bscScanUrl": "https://testnet.bscscan.com/address/0xdfdbc8f9561253ea8109639a8528f1dace91715e"
+  },
+  "bytecodeBeforeRescue": "0xef0100dfdbc8f9561253ea8109639a8528f1dace91715e",
+  "bytecodeAfterRescue": "0x",
+  "victimBalanceAfterTrapTbnb": "0",
+  "victimBalanceDuringRescueTbnb": "0",
+  "victimBalanceAfterSafeDepositTbnb": "0.001",
+  "transactions": {
+    "deployForwarder": {
+      "hash": "0xfb5de68cc121375a6db68e2a4ed0e0bbaa5f63b03e51666b01dbb0b099d4e596",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xfb5de68cc121375a6db68e2a4ed0e0bbaa5f63b03e51666b01dbb0b099d4e596"
+    },
+    "type4Infect7702": {
+      "hash": "0x30c3ce7e225c61d3ad6e88b80713c50c046429f1ff167a7f41906ae9d85a408e",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x30c3ce7e225c61d3ad6e88b80713c50c046429f1ff167a7f41906ae9d85a408e"
+    },
+    "trapAutoSweep0001Tbnb": {
+      "hash": "0x2162b3ac50dec97fc230365f04c00bd052a317e77a7073e41979d8076e299c30",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x2162b3ac50dec97fc230365f04c00bd052a317e77a7073e41979d8076e299c30"
+    },
+    "type4SponsoredRescueClear": {
+      "hash": "0x8564b0e87753f5d0af434e0f71bbcf09c5a84b38b3db513fbdf7342292fdb230",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x8564b0e87753f5d0af434e0f71bbcf09c5a84b38b3db513fbdf7342292fdb230"
+    },
+    "postRescueSafeDeposit0001Tbnb": {
+      "hash": "0xf4e88f4b74c57715ba4aeec78bb281a1440ee6e34a85ee4f629d081f2fd92712",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xf4e88f4b74c57715ba4aeec78bb281a1440ee6e34a85ee4f629d081f2fd92712"
+    }
+  }
+}

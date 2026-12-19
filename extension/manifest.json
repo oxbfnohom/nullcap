@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "NullCap Anti-Drain Firewall (BNB Chain)",
+  "version": "1.0.0",
+  "description": "Real-time 10-vector pre-sign wallet firewall for BNB Chain & EVM dApps. Blocks EIP-7702 sweepers, Permit2 phishing, Seaport $0 steals & blind eth_sign before MetaMask opens.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "http://localhost:4020/*",
+    "http://127.0.0.1:4020/*",
+    "https://*/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "NullCap Anti-Drain Firewall",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

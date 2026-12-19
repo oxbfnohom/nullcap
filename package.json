@@ -1,0 +1,19 @@
+{
+  "name": "nullcap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Confidential x402 / B402 Firewall & Nym Mixnet Gateway for BNB Chain AI Agents",
+  "scripts": {
+    "contracts:compile": "npm --prefix contracts run compile",
+    "contracts:test": "npm --prefix contracts run test",
+    "contracts:deploy:bscTestnet": "npm --prefix contracts run deploy:bscTestnet",
+    "sdk:test": "npm --prefix sdk run test",
+    "extension:test": "node extension/test-extension.mjs",
+    "server:dev": "npm --prefix server run dev",
+    "server:typecheck": "npm --prefix server run typecheck",
+    "server:test": "npm --prefix server run test",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "verify:all": "npm run contracts:test && npm run sdk:test && npm run extension:test && npm run server:typecheck && npm run server:test && npm run web:build"
+  }
+}

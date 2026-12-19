@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.next/
+cache/
+artifacts/
+typechain-types/
+fhevmTemp/
+coverage/
+server/data/
+.env
+.env.local
+.env.*.local
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

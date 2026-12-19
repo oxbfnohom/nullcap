@@ -1,0 +1,15 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "deployer": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b",
+  "contracts": {
+    "MockUSDT": "0xE173004B83FC165f2623373A64b33832956a6506",
+    "NullCapVault": "0x9a4D4f7BA271a5361cad9fa54134a9556fFc13fe",
+    "NullCapDarkPool": "0xf57BE36D06e68bbDA28245538A1eCAEED1D82Ce0",
+    "NullCapAegis": "0x0Df519b48809c162ade2d2322Ea26BDAADF1B9ca"
+  },
+  "confidentialProtocolId": "10001",
+  "deployedAt": "2026-12-18T08:04:29.445Z",
+  "darkPoolDeployedAt": "2026-12-19T07:37:48.922Z",
+  "aegisDeployedAt": "2026-12-19T08:48:55.459Z"
+}

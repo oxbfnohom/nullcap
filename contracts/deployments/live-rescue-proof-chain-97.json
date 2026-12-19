@@ -1,0 +1,80 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "executedAt": "2026-12-17T18:30:35.318Z",
+  "deployerAddress": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b",
+  "deployerRemainingTbnb": "0.0895935328",
+  "freshVictimAddress": "0x78b2723674B9d20e3f34b7481bF0B92f7ae2FddA",
+  "contracts": {
+    "NullCapVault": {
+      "address": "0x107449Ec9bE909eC403221853f620963d2F4d304",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0x107449Ec9bE909eC403221853f620963d2F4d304",
+      "confidentialProtocolId": "10001"
+    },
+    "MockUSDT": {
+      "address": "0xfC617B5a509eD25C3a3B18573970324f6f38Ec37",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0xfC617B5a509eD25C3a3B18573970324f6f38Ec37"
+    },
+    "MockNFT": {
+      "address": "0x0303A06FcF1e13Db0CC431033B187f6964A52506",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0x0303A06FcF1e13Db0CC431033B187f6964A52506"
+    },
+    "MaliciousDrainer": {
+      "address": "0x95e81c77D84515BaD8d174B349c2aB35E47850cD",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0x95e81c77D84515BaD8d174B349c2aB35E47850cD"
+    }
+  },
+  "balances": {
+    "victimInitialUsdt": "1000.00",
+    "victimAfterDrainUsdt": "600.00",
+    "attackerStolenUsdt": "400.00",
+    "victimFinalAfterTopupUsdt": "1100.00",
+    "nft1OwnerAfterDrain": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b",
+    "nft2OwnerFinal": "0x78b2723674B9d20e3f34b7481bF0B92f7ae2FddA"
+  },
+  "postRevokeChecks": {
+    "usdtAllowanceAfterRevoke": "0",
+    "nftIsApprovedForAllAfterRevoke": false,
+    "drainerUsdtStaticCallReverted": true,
+    "drainerNftStaticCallReverted": true,
+    "drainerPostTopupStaticCallReverted": true
+  },
+  "transactions": {
+    "fundVictimGas": {
+      "hash": "0xc65a8f12188b0eb0edae248a39c4711d4ad6ac7dcf819f6ef053b6a74e8dd6fa",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xc65a8f12188b0eb0edae248a39c4711d4ad6ac7dcf819f6ef053b6a74e8dd6fa"
+    },
+    "mintInitialUsdt": {
+      "hash": "0x054b4c2a1f2c6bf0b577f453ce9d0002ede5a4ae1f285f7fc3c130f80f4e3cb9",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x054b4c2a1f2c6bf0b577f453ce9d0002ede5a4ae1f285f7fc3c130f80f4e3cb9"
+    },
+    "approveUsdtUnlimited": {
+      "hash": "0xe8819c6b444c685d853a4010a04628515a13787deb2ac0fb85bd083fec4f47a1",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xe8819c6b444c685d853a4010a04628515a13787deb2ac0fb85bd083fec4f47a1"
+    },
+    "approveNftAll": {
+      "hash": "0x2ce00dea6cff230c62cab5d99dfac4a8d37adb8ce11f1f1bc64e5f8eb8c5041f",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x2ce00dea6cff230c62cab5d99dfac4a8d37adb8ce11f1f1bc64e5f8eb8c5041f"
+    },
+    "drainUsdt400": {
+      "hash": "0xa7d9f26b8fab2f798d0a6aee90b84c0a179f3ffb60fc10e9e5a981a2d102cf4a",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xa7d9f26b8fab2f798d0a6aee90b84c0a179f3ffb60fc10e9e5a981a2d102cf4a"
+    },
+    "drainNft1": {
+      "hash": "0xcf416febb4e8d193f6d208345e406f975d8dcff4565082875cc6c4bfe7350209",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xcf416febb4e8d193f6d208345e406f975d8dcff4565082875cc6c4bfe7350209"
+    },
+    "revokeUsdtZero": {
+      "hash": "0x24571729a49769efde55e5bf7400c6bb8c21368ae69960fe82b4b3f790e8f759",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x24571729a49769efde55e5bf7400c6bb8c21368ae69960fe82b4b3f790e8f759"
+    },
+    "revokeNftFalse": {
+      "hash": "0x924aad713fe744cb21a7db53875c757e4c1a964875a967141c1731f1bd8aa69e",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x924aad713fe744cb21a7db53875c757e4c1a964875a967141c1731f1bd8aa69e"
+    },
+    "topupUsdt500Safe": {
+      "hash": "0x35502bd19abe3189c20f43c00475054e598430ddc7c2306ee585317240381738",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x35502bd19abe3189c20f43c00475054e598430ddc7c2306ee585317240381738"
+    }
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "network": "bscTestnet",
+  "chainId": 97,
+  "gatewayChainId": 10901,
+  "relayerUrl": "https://relayer.testnet.zama.org",
+  "zamaSdkVersion": "3.9.2",
+  "erc7984Compliant": true,
+  "executedAt": "2026-12-18T08:09:28.744Z",
+  "ownerAddress": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b",
+  "agentAddress": "0x4baD38d78982A67c2e9F3b5Ca85BDFe2A25403b1",
+  "merchantAddress": "0x102C98eB6a1B51B4977C3A8219644A44Ff4C6Abc",
+  "deployerRemainingTbnb": "0.0773164338",
+  "contracts": {
+    "NullCapVault": {
+      "address": "0x9a4D4f7BA271a5361cad9fa54134a9556fFc13fe",
+      "name": "NullCap Confidential USDT",
+      "symbol": "cUSDT",
+      "confidentialProtocolId": "10001",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0x9a4D4f7BA271a5361cad9fa54134a9556fFc13fe"
+    },
+    "MockUSDT": {
+      "address": "0xE173004B83FC165f2623373A64b33832956a6506",
+      "bscScanUrl": "https://testnet.bscscan.com/address/0xE173004B83FC165f2623373A64b33832956a6506"
+    },
+    "zamaOfficialBscTestnet": {
+      "aclHost": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+      "fhevmExecutor": "0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08",
+      "kmsVerifier": "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB",
+      "inputVerifier": "0xDd378841F0125656b97818d9d371e1027Df4c424",
+      "wrapperRegistry": "0x84c5B9669b1BA109D31096c64AFEF1473Ac4Db43",
+      "registryLivePairs": [
+        {
+          "tokenAddress": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+          "confidentialTokenAddress": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+        }
+      ]
+    },
+    "NullCapDarkPool": "0xf57BE36D06e68bbDA28245538A1eCAEED1D82Ce0",
+    "NullCapAegis": "0x0Df519b48809c162ade2d2322Ea26BDAADF1B9ca"
+  },
+  "handles": {
+    "ownerBalanceAfterWrap": "0xcce1afff480ec64fa86337a02d87b3cab0f96048eaff00000000000000610500",
+    "ownerBalanceAfterPayments": "0xca46a9849c4e936ff15eb6e25c22f6bc7ea25a6b79ff00000000000000610500",
+    "validReceiptId": "0x755391a057e1dcf04a59a072248e6f6227a132ccdc62a37cbe45574c24a7ea69",
+    "validReceiptSettledHandle": "0x0f6f0eaefd75ba329eb0bb17d16edce22818e0ae08ff00000000000000610500",
+    "rogueReceiptId": "0x85c0c6f15f249ff6912e99d2ad985f210be6fe58f8047f162ed06d5838ac92fd",
+    "rogueReceiptSettledHandle": "0x55166ea4961bff5c87156175ea54f370934bef1383ff00000000000000610500",
+    "velocityLoopReceiptId": "0xfa94c228e505adba5fc14a1b0d8bc9d590dccf3d1e08e5fce139f84a48d0e2fd",
+    "velocityLoopSettledHandle": "0x923f5c34909b9b996b923eaa9121634344d100ceceff00000000000000610500",
+    "unwrapBurnHandle": "0xdacade7b5938a950f13ae43a18742cf787162585d1ff00000000000000610500"
+  },
+  "kmsVerifiedCleartexts": {
+    "ownerBalanceAfterPayments": "49.00 cUSDT",
+    "validX402Settled": "1.00 cUSDT",
+    "validX402Approved": true,
+    "roguePromptInjectionSettled": "0.00 cUSDT",
+    "roguePromptInjectionApproved": false,
+    "velocityLoopBlockedSettled": "0.00 cUSDT",
+    "velocityLoopBlockedApproved": false,
+    "publicDecryptUnwrapReleased": "+1.00 USDT",
+    "batchPayrollDistributed": "5.00 cUSDT (2 recipients private)",
+    "sealedAuctionWinningBid": "5.00 cUSDT",
+    "sealedAuctionWinner": "0x0358b2f75c0B8C7742eD15eABEe352552d4d3F9b"
+  },
+  "transactions": {
+    "wrap50UsdtToCUsdt": {
+      "hash": "0x497221ac247d402b00e94489b629058da514c5495a85c9cc351289588522622d",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x497221ac247d402b00e94489b629058da514c5495a85c9cc351289588522622d"
+    },
+    "configureEncryptedPolicy": {
+      "hash": "0x96411bc614a739e6b3ec2da732933205903309a30694af51b612f0cc55a43562",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x96411bc614a739e6b3ec2da732933205903309a30694af51b612f0cc55a43562"
+    },
+    "configureEncryptedVelocityCap": {
+      "hash": "0x5d256fd63f6c7b3350544879113091565fb8145b9e697c001d999f16aef2b994",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x5d256fd63f6c7b3350544879113091565fb8145b9e697c001d999f16aef2b994"
+    },
+    "settleValid1CUsdt": {
+      "hash": "0xeb557c95f68c702b6bf5b25fb9278f1664a6652d99c266c781dda3bb3454bd63",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xeb557c95f68c702b6bf5b25fb9278f1664a6652d99c266c781dda3bb3454bd63"
+    },
+    "settleRogue50BlockedBranchless": {
+      "hash": "0x5a0ed1adba60cc5c02f2d12b6d507e9ef052bdb3576ba8ea791679d1d67c5928",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x5a0ed1adba60cc5c02f2d12b6d507e9ef052bdb3576ba8ea791679d1d67c5928"
+    },
+    "settleVelocityLoopBlockedBranchless": {
+      "hash": "0xbcbd916576293b0231bfe7781da4656afbfa2b33dc87ec794c9d46587e3d9050",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xbcbd916576293b0231bfe7781da4656afbfa2b33dc87ec794c9d46587e3d9050"
+    },
+    "requestUnwrap1CUsdt": {
+      "hash": "0x960c29e63d7718ba7ccba5ecba3d1f2f3a95c918532a76aa7c1fbbfe88d3f142",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x960c29e63d7718ba7ccba5ecba3d1f2f3a95c918532a76aa7c1fbbfe88d3f142"
+    },
+    "finalizeUnwrapKmsProof": {
+      "hash": "0x3450c005bcd2ccc4f6ccfb21e8d97a290da5bb033895731fc0b6b397308f94b1",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x3450c005bcd2ccc4f6ccfb21e8d97a290da5bb033895731fc0b6b397308f94b1"
+    },
+    "batchConfidentialPayroll": {
+      "hash": "0xd730d60f71c01c2864158f31a41bd89bbed0b2451d7066ec8fef08a7feaabe8e",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xd730d60f71c01c2864158f31a41bd89bbed0b2451d7066ec8fef08a7feaabe8e"
+    },
+    "sealedAuctionCreate": {
+      "hash": "0xcea4504c656645f383239665c702cba93d3749d70a0f83f2ea97a4c5e91c15f1",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xcea4504c656645f383239665c702cba93d3749d70a0f83f2ea97a4c5e91c15f1"
+    },
+    "sealedAuctionBid5CUsdt": {
+      "hash": "0x3bf1cfc2744cd71fcef9d89bfc9c4685ae04d2dc94f13ca46596bc90c0cc25d3",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x3bf1cfc2744cd71fcef9d89bfc9c4685ae04d2dc94f13ca46596bc90c0cc25d3"
+    },
+    "sealedAuctionFinalizeKms": {
+      "hash": "0xde420ff51ad3596b52f33d5b4af3817130e1a19da67a030f6b61c80500ef3ff2",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xde420ff51ad3596b52f33d5b4af3817130e1a19da67a030f6b61c80500ef3ff2"
+    },
+    "complianceFheAllowDisclose": {
+      "hash": "0xde698a89a69f63dc2e00e3658878423ec0e8bf919eab40882f34b678714261bc",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xde698a89a69f63dc2e00e3658878423ec0e8bf919eab40882f34b678714261bc"
+    },
+    "privateInvoiceConfidentialTransfer": {
+      "hash": "0xcbe9315d5d05a405959632a6a68abf69cd48ab8aaabf7b8a69c88f2c2a24b2ef",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xcbe9315d5d05a405959632a6a68abf69cd48ab8aaabf7b8a69c88f2c2a24b2ef"
+    },
+    "phantomChaffDecoyZero": {
+      "hash": "0x34bdfac3cae6a8c5b08611efff49f2be898df2b1635db403641ba791da7c6847",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x34bdfac3cae6a8c5b08611efff49f2be898df2b1635db403641ba791da7c6847",
+      "blockNumber": 149240093,
+      "gasUsed": "531103",
+      "ciphertextHandle": "0x40d30a046138506128b210f95030b18f93afa1442d0000000000000000610500",
+      "amountPlainOwnerOnly": "0.00 cUSDT (FHE Zero Decoy)"
+    },
+    "phantomChaffRealSpend": {
+      "hash": "0x425fa24e68efc5804a069217dbd52b7825f2fa923436efe56fb05d2546a3e11a",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x425fa24e68efc5804a069217dbd52b7825f2fa923436efe56fb05d2546a3e11a",
+      "blockNumber": 149240122,
+      "gasUsed": "531103",
+      "ciphertextHandle": "0xb1f1f6d9c7d22bc46e18570a3714f956594087adac0000000000000000610500",
+      "amountPlainOwnerOnly": "0.50 cUSDT (Real Confidential Transfer — IDENTICAL 531,103 gas!)"
+    },
+    "darkPoolSellIntent": {
+      "hash": "0x118850de9d362b6b86a09326515fc43c37a798c3d7b40ff55d3b487c5a1c93bf",
+      "blockNumber": 149347616,
+      "gasUsed": "537633",
+      "intentId": "0x7f2950b637188a43cbdf25a0feb23ef75a4c407c10376689e99480fd87beca16",
+      "resourceCommitment": "0x776d936b8832188eee7208206e5a07d0c0097bc2f59f4019a1638b4ace1fdc06",
+      "nullifierHash": "0x3df6ab2b8fb02ca46aa6f7b9d43a65ded1eb39ac2c65b339d7e2e52d90969bf3",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x118850de9d362b6b86a09326515fc43c37a798c3d7b40ff55d3b487c5a1c93bf"
+    },
+    "darkPoolBuyIntent": {
+      "hash": "0xdc34267a009a8128270f9f09ab14d4d62f2a176a5ecfce28aea61096dcc0d2d2",
+      "blockNumber": 149347653,
+      "gasUsed": "520521",
+      "intentId": "0x2138d32cd9c4c76b18d69b466cce2fed34906327d36543d2afa902093341df62",
+      "resourceCommitment": "0xa24d39f838a8e3ad9c645d148c5863c1bcec68fe7ad5ee48c62f28ca4a3a0b2d",
+      "nullifierHash": "0x2776367e635df4692da6ab0086d9ea1ce23327300378ef0033c8f7d20a0cc58a",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xdc34267a009a8128270f9f09ab14d4d62f2a176a5ecfce28aea61096dcc0d2d2"
+    },
+    "darkPoolBlindMatch": {
+      "hash": "0x911e642120607afe6592ed3ad93afd60cd50ee1618e08a2b14c689f8ae5d5d55",
+      "blockNumber": 149347664,
+      "gasUsed": "740386",
+      "matchId": "0x951086922ae9625dae9691c641e8fd2ccf518eea0b76159b2505d752763739c0",
+      "sellNullifierBurned": true,
+      "buyNullifierBurned": true,
+      "matchedHandle": "0x99fd4413c18272fbdbf1e9d99b0757d43cb18fe50dff00000000000000610000",
+      "settledPriceHandle": "0xc77e04ac506e9a3925650397f7bf980040beceb6b4ff00000000000000610500",
+      "settledQtyHandle": "0x8d04e80eb4afd2c81830efdf91936fe1339e07e92eff00000000000000610500",
+      "kmsDecryptedMatched": true,
+      "kmsDecryptedMidpointMicro": "1000000",
+      "kmsDecryptedMidpointPlain": "1.00 cUSDT",
+      "kmsDecryptedQty": "2",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x911e642120607afe6592ed3ad93afd60cd50ee1618e08a2b14c689f8ae5d5d55"
+    },
+    "darkPoolBlindSolvency": {
+      "hash": "0xbe7454f7293bf7876ee9640f8fdc3cfae2cf4c33e877739712b0eeec75bf535c",
+      "blockNumber": 149347677,
+      "gasUsed": "269227",
+      "attestationId": "0xe801f64f9bd9d7e0f3b0e7c141f583a0985462c8c301ab5cb5cb62811b2bb755",
+      "depositTxHash": "0x6a52afc5b5bb7d0536dbee1dd303db78b80b8f043a61c0726b60ec112dfeac2e",
+      "publicThresholdPlain": "10.00 cUSDT",
+      "isSolventHandle": "0x38cb4ffddac6c61eda0ccd07c49ffe024e086279e7ff00000000000000610000",
+      "kmsDecryptedIsSolvent": true,
+      "exactMarginDisclosedOnChain": false,
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xbe7454f7293bf7876ee9640f8fdc3cfae2cf4c33e877739712b0eeec75bf535c"
+    },
+    "aegisTripwireNormalSpend": {
+      "hash": "0xc23c2a2516bc7657804d6271a72aa94d3fa76ac7f26f87653bb1710c00b9893c",
+      "blockNumber": 149356187,
+      "gasUsed": "668589",
+      "kmsDecryptedSettledPlain": "1.00 cUSDT",
+      "kmsDecryptedQuarantined": false,
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xc23c2a2516bc7657804d6271a72aa94d3fa76ac7f26f87653bb1710c00b9893c"
+    },
+    "aegisTripwireTrapTriggered": {
+      "hash": "0xb6f18c5e7d104ec2bd10139ee24a43475954f6bafd8e8d8f88ac34eb9ddd8f87",
+      "blockNumber": 149356224,
+      "gasUsed": "651489",
+      "kmsDecryptedSettledPlain": "0.00 cUSDT",
+      "kmsDecryptedQuarantined": true,
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xb6f18c5e7d104ec2bd10139ee24a43475954f6bafd8e8d8f88ac34eb9ddd8f87"
+    },
+    "aegisTripwireSilentJail": {
+      "hash": "0x123519e14c694c82d57c0488a5f7fd96cbd8aa462fb55a8dd1934ef3573d5dae",
+      "blockNumber": 149356245,
+      "gasUsed": "651501",
+      "attemptedPlain": "0.50 cUSDT (Normally Legal)",
+      "kmsDecryptedSettledPlain": "0.00 cUSDT (SILENTLY JAILED!)",
+      "kmsDecryptedQuarantined": true,
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x123519e14c694c82d57c0488a5f7fd96cbd8aa462fb55a8dd1934ef3573d5dae"
+    },
+    "aegisBlindEscrowSettled": {
+      "hash": "0xcbee5ea947887c310d56d4a3fd81720cc229805dbc4d3b68b1b72ad4d45245ad",
+      "blockNumber": 149356317,
+      "gasUsed": "648746",
+      "escrowId": "0x71022b5eddbbadfe254fcf6f3c3a19197135735ca4a59d7f880913e04f5fc230",
+      "anomaPayHash": "0xb4491aa02438e179d773f868e7b3f151aba6aaf8b29db713dad0f8b1d4fd64a1",
+      "kmsDecryptedPayoutPlain": "2.00 cUSDT",
+      "kmsDecryptedRefundPlain": "3.00 cUSDT",
+      "tierEvaluated": "MID_TIER (score 74 >= 60, < 85)",
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0xcbee5ea947887c310d56d4a3fd81720cc229805dbc4d3b68b1b72ad4d45245ad"
+    },
+    "aegisSyndicateFinalized": {
+      "hash": "0x19415608fdfd165d20ac73db632981829a0e89e593fe481f6d5465c2d21c49fc",
+      "blockNumber": 149356417,
+      "gasUsed": "180763",
+      "poolId": "0x23697e5d4e4a23260c4980d6d850a80bf6755df3730ac34fabdc72d1c00a8820",
+      "contributorCount": 2,
+      "kmsDecryptedTotalRaisedPlain": "10.00 cUSDT",
+      "kmsDecryptedTargetMet": true,
+      "bscScanUrl": "https://testnet.bscscan.com/tx/0x19415608fdfd165d20ac73db632981829a0e89e593fe481f6d5465c2d21c49fc"
+    }
+  },
+  "darkPoolSourcify": {
+    "status": "exact_match",
+    "url": "https://repo.sourcify.dev/97/0xf57BE36D06e68bbDA28245538A1eCAEED1D82Ce0",
+    "bscScanUrl": "https://testnet.bscscan.com/address/0xf57BE36D06e68bbDA28245538A1eCAEED1D82Ce0",
+    "deployTxHash": "0x7ce1efd83a3deef809754142b5221ba990a5726bff524beb390891ca70e8c724"
+  },
+  "darkPoolProofUpdatedAt": "2026-12-19T07:46:48.327Z",
+  "aegisSourcify": {
+    "status": "exact_match",
+    "url": "https://repo.sourcify.dev/97/0x0Df519b48809c162ade2d2322Ea26BDAADF1B9ca",
+    "bscScanUrl": "https://testnet.bscscan.com/address/0x0Df519b48809c162ade2d2322Ea26BDAADF1B9ca",
+    "deployTxHash": "0x0423a8e07400f7aa12dd55c09c65df5daf473ebc7ffd9600fa68b3f1a11da083"
+  },
+  "aegisProofUpdatedAt": "2026-12-19T08:52:13.246Z"
+}
