@@ -33,8 +33,15 @@ import {
 import { CommandAction, CommandPalette } from './components/CommandPalette';
 import { BeginnerGuideTour } from './components/BeginnerGuideTour';
 import { McpConnectHub } from './components/McpConnectHub';
+import { WalletConnectModal } from './components/WalletConnectModal';
 import { VERIFIED_CHAIN97_SNAPSHOT } from './fallbackSnapshot';
 import { readJsonSafe, runClientSideAntiDrainFallback } from './utils/safeFetch';
+import {
+  DiscoveredWallet,
+  Eip1193Provider,
+  subscribeWalletProviders,
+  switchOrAddBscTestnet,
+} from './utils/walletProviders';
 import {
   AppState,
   DisclosedReceiptModal,
@@ -157,6 +164,11 @@ export default function App() {
   const [showAuditTable, setShowAuditTable] = useState<boolean>(false);
 
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletModalOpen, setWalletModalOpen] = useState<boolean>(false);
+  const [discoveredWallets, setDiscoveredWallets] = useState<DiscoveredWallet[]>([]);
+  const [activeWallet, setActiveWallet] = useState<DiscoveredWallet | null>(null);
+  const [walletChainId, setWalletChainId] = useState<string | null>(null);
+  const [walletReadOnly, setWalletReadOnly] = useState<boolean>(false);
   const [siweSession, setSiweSession] = useState<{
     address: string;
     chainId: number;
@@ -499,53 +511,117 @@ export default function App() {
     }
   };
 
-  const connectWallet = async () => {
-    const eth = (window as any).ethereum;
-    if (!eth) {
-      setStatusMessage(
-        'No MetaMask detected — you do not need one! Try all demo features without a wallet.'
-      );
-      return;
-    }
+  useEffect(() => {
+    return subscribeWalletProviders((wallets) => {
+      setDiscoveredWallets(wallets);
+    });
+  }, []);
+
+  useEffect(() => {
+    const provider = activeWallet?.provider;
+    if (!provider || typeof provider.on !== 'function') return;
+    const onAccountsChanged = (accounts: string[]) => {
+      if (Array.isArray(accounts) && accounts[0]) {
+        setWalletAddress(accounts[0]);
+        setWalletReadOnly(false);
+      } else {
+        setWalletAddress(null);
+        setActiveWallet(null);
+        setWalletChainId(null);
+      }
+    };
+    const onChainChanged = (chainHex: string) => {
+      setWalletChainId(String(chainHex || ''));
+    };
+    provider.on('accountsChanged', onAccountsChanged);
+    provider.on('chainChanged', onChainChanged);
+    return () => {
+      provider.removeListener?.('accountsChanged', onAccountsChanged);
+      provider.removeListener?.('chainChanged', onChainChanged);
+    };
+  }, [activeWallet]);
+
+  const getActiveProvider = (): Eip1193Provider | null => {
+    if (walletReadOnly) return null;
+    if (activeWallet?.provider) return activeWallet.provider;
+    if (discoveredWallets[0]?.provider) return discoveredWallets[0].provider;
+    const fallbackEth = typeof window !== 'undefined' ? (window as any).ethereum : null;
+    return fallbackEth && typeof fallbackEth.request === 'function' ? fallbackEth : null;
+  };
+
+  const connectWallet = () => {
+    setWalletModalOpen(true);
+  };
+
+  const connectDiscoveredWallet = async (wallet: DiscoveredWallet) => {
     try {
       setBusyAction('wallet');
-      const accounts: string[] = await eth.request({ method: 'eth_requestAccounts' });
+      const accounts: string[] = await wallet.provider.request({ method: 'eth_requestAccounts' });
       try {
-        await eth.request({
-          method: 'wallet_switchEthereumChain',
-          params: [{ chainId: '0x61' }],
-        });
-      } catch (switchErr: any) {
-        if (switchErr?.code === 4902) {
-          await eth.request({
-            method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: '0x61',
-                chainName: 'BNB Smart Chain Testnet',
-                nativeCurrency: { name: 'tBNB', symbol: 'tBNB', decimals: 18 },
-                rpcUrls: ['https://bsc-testnet-rpc.publicnode.com'],
-                blockExplorerUrls: ['https://testnet.bscscan.com'],
-              },
-            ],
-          });
-        }
+        await switchOrAddBscTestnet(wallet.provider);
+      } catch {
+        // Some wallets disallow silent chain switching before user approves; still complete account connection
       }
-      if (accounts[0]) {
+      let currentChain: string | null = null;
+      try {
+        currentChain = String(await wallet.provider.request({ method: 'eth_chainId' }));
+      } catch {
+        currentChain = null;
+      }
+      if (accounts?.[0]) {
+        setActiveWallet(wallet);
         setWalletAddress(accounts[0]);
-        setStatusMessage(`Connected wallet ${shortAddr(accounts[0])} on BNB Testnet (97). Click SIWE SIGN-IN to authenticate your session.`);
+        setWalletChainId(currentChain);
+        setWalletReadOnly(false);
+        setWalletModalOpen(false);
+        setStatusMessage(
+          `Connected ${wallet.name} (${shortAddr(accounts[0])}). Click SIWE SIGN-IN to authenticate your session.`
+        );
       }
     } catch (err: any) {
-      setStatusMessage(err?.message || 'Wallet connection cancelled.');
+      setStatusMessage(err?.message || `${wallet.name} connection cancelled.`);
     } finally {
       setBusyAction(null);
     }
   };
 
+  const watchReadOnlyAddress = (address: string) => {
+    setActiveWallet(null);
+    setWalletAddress(address);
+    setWalletChainId('0x61');
+    setWalletReadOnly(true);
+    setStatusMessage(`Watching ${shortAddr(address)} in Read-Only mode (connect a browser wallet to sign transactions).`);
+  };
+
+  const switchConnectedWalletToBsc97 = async () => {
+    const provider = getActiveProvider();
+    if (!provider) return;
+    setBusyAction('wallet');
+    try {
+      await switchOrAddBscTestnet(provider);
+      const chainHex = String(await provider.request({ method: 'eth_chainId' }));
+      setWalletChainId(chainHex);
+      setStatusMessage('Switched connected wallet to BNB Smart Chain Testnet (Chain 97).');
+    } catch (err: any) {
+      setStatusMessage(err?.message || 'Could not switch network.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const disconnectWallet = () => {
+    setActiveWallet(null);
+    setWalletAddress(null);
+    setWalletChainId(null);
+    setWalletReadOnly(false);
+    setStatusMessage('Disconnected wallet.');
+  };
+
   const signInWithSiwe = async () => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     if (!eth || !walletAddress) {
-      setStatusMessage('Connect MetaMask first to sign an EIP-4361 SIWE message.');
+      setStatusMessage('Connect an EVM browser wallet first to sign an EIP-4361 SIWE message.');
+      setWalletModalOpen(true);
       return;
     }
     try {
@@ -944,10 +1020,11 @@ export default function App() {
   };
 
   const mintRealMockUsdtInMetaMask = async () => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     const usdtAddr = state?.network?.mockUsdtAddress;
     if (!eth || !walletAddress || !usdtAddr) {
-      setStatusMessage('Connect MetaMask first to mint real MockUSDT on BSC Testnet (97).');
+      setStatusMessage('Connect an EVM wallet first to mint real MockUSDT on BSC Testnet (97).');
+      setWalletModalOpen(true);
       return;
     }
     setBusyAction('mm-mint');
@@ -962,18 +1039,19 @@ export default function App() {
       setStatusMessage(`Real BSC Testnet Mint 100 MockUSDT sent: ${shortHandle(txHash)}`);
       setTimeout(() => readOnChainHandle(walletAddress), 3500);
     } catch (err: any) {
-      setStatusMessage(err?.message || 'MetaMask mint rejected.');
+      setStatusMessage(err?.message || 'Wallet mint rejected.');
     } finally {
       setBusyAction(null);
     }
   };
 
   const wrapRealUsdtInMetaMask = async () => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     const usdtAddr = state?.network?.mockUsdtAddress;
     const vaultAddr = state?.network?.vaultAddress;
     if (!eth || !walletAddress || !usdtAddr || !vaultAddr) {
-      setStatusMessage('Connect MetaMask first to wrap real USDT into encrypted cUSDT on Chain 97.');
+      setStatusMessage('Connect an EVM wallet first to wrap real USDT into encrypted cUSDT on Chain 97.');
+      setWalletModalOpen(true);
       return;
     }
     setBusyAction('mm-wrap');
@@ -994,7 +1072,7 @@ export default function App() {
       setStatusMessage(`Real BSC Testnet Wrap 25 USDT -> Encrypted cUSDT sent: ${shortHandle(wrapTx)}`);
       setTimeout(() => readOnChainHandle(walletAddress), 4000);
     } catch (err: any) {
-      setStatusMessage(err?.message || 'MetaMask wrap rejected.');
+      setStatusMessage(err?.message || 'Wallet wrap rejected.');
     } finally {
       setBusyAction(null);
     }
@@ -1352,9 +1430,10 @@ export default function App() {
   };
 
   const signRevokeInMetaMask = async (threat: WalletThreatItem) => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     if (!eth || !walletAddress) {
-      setStatusMessage('Connect MetaMask first to broadcast a real on-chain revoke transaction.');
+      setStatusMessage('Connect an EVM wallet first to broadcast a real on-chain revoke transaction.');
+      setWalletModalOpen(true);
       return;
     }
     try {
@@ -1473,7 +1552,7 @@ export default function App() {
   }, [tab, fetchNymPacketInspector]);
 
   const addNymPrivateRpcToMetaMask = async () => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     const proxyOrigin = API_BASE || window.location.origin;
     const proxyRpcUrl = `${proxyOrigin.replace(/\/$/, '')}/rpc/bsc-testnet`;
     if (!eth) {
@@ -1494,9 +1573,9 @@ export default function App() {
           },
         ],
       });
-      setStatusMessage(`Added NullCap Nym-Shielded BSC Testnet RPC (${proxyRpcUrl}) to MetaMask!`);
+      setStatusMessage(`Added NullCap Nym-Shielded BSC Testnet RPC (${proxyRpcUrl}) to ${activeWallet?.name || 'your wallet'}!`);
     } catch (err: any) {
-      setStatusMessage(err?.message || 'MetaMask rejected adding custom RPC.');
+      setStatusMessage(err?.message || 'Wallet rejected adding custom RPC.');
     }
   };
 
@@ -1537,9 +1616,10 @@ export default function App() {
   };
 
   const decryptConnectedWalletViaZamaKms = async () => {
-    const eth = (window as any).ethereum;
+    const eth = getActiveProvider();
     if (!eth || !walletAddress) {
-      setStatusMessage('Connect MetaMask first for EIP-712 Zama KMS User Decryption.');
+      setStatusMessage('Connect an EVM wallet first for EIP-712 Zama KMS User Decryption.');
+      setWalletModalOpen(true);
       return;
     }
     setBusyAction('kms-user-decrypt');
@@ -1550,7 +1630,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userAddress: walletAddress }),
       });
-      const prep = await prepRes.json();
+      const prep = await readJsonSafe(prepRes);
       if (!prepRes.ok) throw new Error(prep?.error || 'Failed preparing Zama EIP-712 permit');
 
       const typedDataPayload = JSON.stringify({
@@ -1578,7 +1658,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId: prep.sessionId, signature }),
       });
-      const verified = await verifyRes.json();
+      const verified = await readJsonSafe(verifyRes);
       if (!verifyRes.ok) throw new Error(verified?.error || 'Zama KMS decrypt verification failed');
       setKmsDecryptResult({
         ...verified,
@@ -1922,7 +2002,7 @@ export default function App() {
               onToggle={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
             />
 
-            {walletAddress && !siweSession && (
+            {walletAddress && !walletReadOnly && !siweSession && (
               <button
                 type="button"
                 className="pill pill-blue"
@@ -1953,7 +2033,9 @@ export default function App() {
               disabled={busyAction === 'wallet'}
               strength={4.5}
             >
-              {walletAddress ? shortAddr(walletAddress) : 'CONNECT WALLET'}
+              {walletAddress
+                ? `${activeWallet?.name ? `${activeWallet.name.split(' ')[0]} · ` : walletReadOnly ? 'Watch · ' : ''}${shortAddr(walletAddress)}`
+                : 'CONNECT WALLET'}
             </MagneticButton>
           </div>
         </motion.header>
@@ -2247,11 +2329,11 @@ export default function App() {
 
                 <ExpandableDrawer open={vaultDrawer === 'onchain'} drawerKey="drawer-onchain">
                   <div className="vault-drawer">
-                    <div className="field-label">LIVE METAMASK · BSC TESTNET (CHAIN 97)</div>
+                    <div className="field-label">LIVE WALLET · BSC TESTNET (CHAIN 97)</div>
                     {!walletAddress ? (
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                         <button type="button" className="pill pill-lime" onClick={connectWallet}>
-                          Connect MetaMask
+                          Connect Any EVM Wallet
                         </button>
                         <button
                           type="button"
@@ -3973,6 +4055,23 @@ export default function App() {
           </a>
         </div>
       </footer>
+
+      {/* Universal EIP-6963 Multi-Wallet Connect Modal */}
+      <WalletConnectModal
+        open={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+        discoveredWallets={discoveredWallets}
+        connectedAddress={walletAddress}
+        connectedWalletName={activeWallet?.name || (walletReadOnly ? 'Read-Only Watch' : null)}
+        connectedWalletIcon={activeWallet?.iconDataUrl}
+        connectedChainId={walletChainId}
+        isReadOnlyWatch={walletReadOnly}
+        busy={busyAction === 'wallet'}
+        onConnectProvider={connectDiscoveredWallet}
+        onWatchAddress={watchReadOnlyAddress}
+        onSwitchToBsc97={switchConnectedWalletToBsc97}
+        onDisconnect={disconnectWallet}
+      />
 
       {/* Compliance Receipt Modal */}
       <AnimatePresence>

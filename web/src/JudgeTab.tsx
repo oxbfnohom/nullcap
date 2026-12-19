@@ -258,7 +258,7 @@ export function JudgeTab({
               disabled={busyAction !== null}
               onClick={addNymPrivateRpcToMetaMask}
             >
-              ADD NYM RPC TO METAMASK
+              ADD NYM RPC TO WALLET
             </button>
             <button
               type="button"

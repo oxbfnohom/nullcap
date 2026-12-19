@@ -405,7 +405,7 @@ export function AntiDrainTab({
                     ) : (
                       <span>
                         Connected as <strong>{shortAddr(walletAddress)}</strong> — click{' '}
-                        <strong>SIGN &amp; REVOKE IN METAMASK</strong> below.
+                        <strong>SIGN &amp; REVOKE IN WALLET</strong> below.
                       </span>
                     )}
                   </div>
@@ -468,7 +468,7 @@ export function AntiDrainTab({
                                 disabled={busyAction !== null}
                                 onClick={() => signRevokeInMetaMask(t)}
                               >
-                                SIGN &amp; REVOKE IN METAMASK
+                                SIGN &amp; REVOKE IN WALLET
                               </button>
                             ) : (
                               <button
