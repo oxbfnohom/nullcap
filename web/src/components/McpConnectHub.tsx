@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Link2, Terminal } from 'lucide-react';
 import { FRAMER_EASE, SPRING_SNAPPY } from '../MotionPrimitives';
+import { readJsonSafe } from '../utils/safeFetch';
 
 export type McpAgentId = 'claude-code' | 'codex' | 'hermes' | 'other';
 type OtherFormatId = 'http-json' | 'stdio-bridge' | 'direct-api';
@@ -215,7 +216,7 @@ export function McpConnectHub({ endpointUrl, apiBase }: McpConnectHubProps) {
   const [otherFormat, setOtherFormat] = useState<OtherFormatId>('http-json');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pinging, setPinging] = useState<boolean>(false);
-  const [pingStatus, setPingStatus] = useState<string | null>(null);
+  const [pingStatus, setPingStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const activeAgent = useMemo(
     () => AGENT_PROFILES.find((a) => a.id === selectedId) || AGENT_PROFILES[0],
@@ -259,11 +260,18 @@ export function McpConnectHub({ endpointUrl, apiBase }: McpConnectHubProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe<any>(res);
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
       const count = data?.result?.tools?.length ?? 0;
-      setPingStatus(`LIVE · ${count} MCP Tools Ready (incl. nullcap_smart_antidrain)`);
+      setPingStatus({
+        ok: true,
+        text: `LIVE · ${count} MCP Tools Ready (incl. nullcap_smart_antidrain)`,
+      });
     } catch (err: any) {
-      setPingStatus(`Error: ${err?.message || 'MCP server unreachable'}`);
+      setPingStatus({
+        ok: false,
+        text: err?.message || 'MCP server unreachable',
+      });
     } finally {
       setPinging(false);
     }
@@ -405,12 +413,12 @@ export function McpConnectHub({ endpointUrl, apiBase }: McpConnectHubProps) {
           <div
             className="rounded-lg px-2.5 py-1.5 font-mono text-[0.71rem] font-semibold"
             style={{
-              background: 'var(--green-bg)',
-              border: '1px solid var(--green-border)',
-              color: 'var(--green-fg)',
+              background: pingStatus.ok ? 'var(--green-bg)' : 'var(--pink-bg)',
+              border: `1px solid ${pingStatus.ok ? 'var(--green-border)' : 'var(--pink-border)'}`,
+              color: pingStatus.ok ? 'var(--green-fg)' : 'var(--pink-fg)',
             }}
           >
-            ✓ {pingStatus}
+            {pingStatus.ok ? `✓ ${pingStatus.text}` : `! ${pingStatus.text}`}
           </div>
         )}
       </motion.div>

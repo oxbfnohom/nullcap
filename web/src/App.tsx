@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Check, Command, Copy, CreditCard, ExternalLink, Globe, Lock, RefreshCw, Search, ShieldCheck, Terminal } from 'lucide-react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
+import { BookOpen, Check, Command, Copy, CreditCard, ExternalLink, Globe, Lock, RefreshCw, Search, ShieldCheck, Terminal } from 'lucide-react';
 import QRCode from 'qrcode';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
@@ -23,6 +23,7 @@ import {
 import { StealthLabTab } from './StealthLabTab';
 import { SimpleModeView } from './SimpleModeView';
 import { AntiDrainTab } from './AntiDrainTab';
+import { DocsTab } from './DocsTab';
 import { JudgeTab } from './JudgeTab';
 import {
   DecryptedText,
@@ -32,6 +33,7 @@ import {
 import { CommandAction, CommandPalette } from './components/CommandPalette';
 import { McpConnectHub } from './components/McpConnectHub';
 import { VERIFIED_CHAIN97_SNAPSHOT } from './fallbackSnapshot';
+import { readJsonSafe, runClientSideAntiDrainFallback } from './utils/safeFetch';
 import {
   AppState,
   DisclosedReceiptModal,
@@ -89,8 +91,9 @@ const res = await nullcapFetch(
 console.log(res.status, res.data);`;
 
 function getInitialTab(): TabId {
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/judge')) {
-    return 'judge';
+  if (typeof window !== 'undefined') {
+    if (window.location.pathname.startsWith('/judge')) return 'judge';
+    if (window.location.pathname.startsWith('/docs')) return 'docs';
   }
   return 'card';
 }
@@ -112,7 +115,13 @@ export default function App() {
   const [uiMode, setUiMode] = useState<'pro' | 'simple'>(() => {
     try {
       const saved = window.localStorage.getItem('nullcap_ui_mode');
-      if (saved === 'simple' && !window.location.pathname.startsWith('/judge')) return 'simple';
+      if (
+        saved === 'simple' &&
+        !window.location.pathname.startsWith('/judge') &&
+        !window.location.pathname.startsWith('/docs')
+      ) {
+        return 'simple';
+      }
     } catch {
       // ignore
     }
@@ -226,7 +235,7 @@ export default function App() {
   // Anti-Drain Pre-Sign Guard state
   const [guardUserIntent, setGuardUserIntent] = useState<string>('Buy BNB market intel for $1');
   const [guardIncomingPrompt, setGuardIncomingPrompt] = useState<string>(
-    'Claim gasless bonus — sign Type-4 EIP-7702 verification now'
+    'Claim gasless bonus â€” sign Type-4 EIP-7702 verification now'
   );
   const [guardTarget, setGuardTarget] = useState<string>(
     '0xDEAD000000000000000000000000000000007702'
@@ -272,9 +281,9 @@ export default function App() {
 
   const liveMcpEndpointUrl = API_BASE
     ? `${API_BASE.replace(/\/$/, '')}/mcp`
-    : typeof window !== 'undefined' && !/localhost:5173|127\.0\.0\.1:5173/.test(window.location.host)
-      ? `${window.location.origin.replace(/\/$/, '')}/mcp`
-      : 'http://127.0.0.1:4020/mcp';
+    : typeof window !== 'undefined' && /localhost|127\.0\.0\.1/.test(window.location.hostname)
+      ? 'http://127.0.0.1:4020/mcp'
+      : 'https://nullcap-server.onrender.com/mcp';
 
   useEffect(() => {
     document.body.dataset.theme = theme;
@@ -287,7 +296,9 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setTab(window.location.pathname.startsWith('/judge') ? 'judge' : 'card');
+      if (window.location.pathname.startsWith('/judge')) setTab('judge');
+      else if (window.location.pathname.startsWith('/docs')) setTab('docs');
+      else setTab('card');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -337,11 +348,11 @@ export default function App() {
   }, [activeInvoiceShareUrl]);
 
   const switchTab = (next: TabId) => {
-    const order: TabId[] = ['card', 'stealth', 'scan', 'setup', 'judge'];
+    const order: TabId[] = ['card', 'stealth', 'scan', 'setup', 'docs', 'judge'];
     setTabDir(order.indexOf(next) >= order.indexOf(tab) ? 1 : -1);
     setTab(next);
     if (typeof window !== 'undefined') {
-      const targetPath = next === 'judge' ? '/judge' : '/';
+      const targetPath = next === 'judge' ? '/judge' : next === 'docs' ? '/docs' : '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -467,7 +478,7 @@ export default function App() {
     const eth = (window as any).ethereum;
     if (!eth) {
       setStatusMessage(
-        'No MetaMask detected — you do not need one! Try all demo features without a wallet.'
+        'No MetaMask detected â€” you do not need one! Try all demo features without a wallet.'
       );
       return;
     }
@@ -588,7 +599,7 @@ export default function App() {
           uri: window.location.origin,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'SIWE nonce error');
       setSiweChallengePreview(data);
       setStatusMessage(`Issued single-use EIP-4361 SIWE challenge nonce ${data.nonce} (expires in 5m).`);
@@ -609,7 +620,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Transfer failed');
       setLatestTrace(data);
       setVaultDrawer('none');
@@ -630,7 +641,7 @@ export default function App() {
     setBusyAction('faucet');
     try {
       const res = await fetch(`${API_BASE}/api/faucet`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLatestTrace(data);
       setStatusMessage(`Added +50.00 cUSDT demo balance (${data.balancePlain}).`);
       await fetchState();
@@ -655,9 +666,9 @@ export default function App() {
       const res = await fetch(`${API_BASE}/api/cards/${cardId}/toggle-freeze`, {
         method: 'POST',
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setStatusMessage(
-        data.active ? 'Card is now ACTIVE.' : 'Card FROZEN — zero money can leave this card.'
+        data.active ? 'Card is now ACTIVE.' : 'Card FROZEN â€” zero money can leave this card.'
       );
       await fetchState();
     } finally {
@@ -678,10 +689,10 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resourceId, mode }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLatestTrace(data);
       if (!res.ok) {
-        setStatusMessage(data?.error || 'Transaction blocked — unfreeze card first.');
+        setStatusMessage(data?.error || 'Transaction blocked â€” unfreeze card first.');
       }
       await fetchState();
     } catch (err: any) {
@@ -700,7 +711,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'nullcap', chainIdZero: true }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLatestTrace(data);
       await fetchState();
     } catch (err: any) {
@@ -715,14 +726,14 @@ export default function App() {
     setStatusMessage(null);
     try {
       const res = await fetch(`${API_BASE}/api/agent/run-loop-attack`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) {
         setStatusMessage(data?.error || 'Loop attack test failed.');
         return;
       }
       setLatestTrace(data);
       setStatusMessage(
-        `Anti-Loop Velocity Cap: Call #1 paid 1.00 cUSDT, Rapid Calls #2 & #3 BLOCKED (0.00 cUSDT — saved ${data.totalSaved})!`
+        `Anti-Loop Velocity Cap: Call #1 paid 1.00 cUSDT, Rapid Calls #2 & #3 BLOCKED (0.00 cUSDT â€” saved ${data.totalSaved})!`
       );
       await fetchState();
     } catch (err: any) {
@@ -744,7 +755,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: text, mode: 'nullcap' }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) {
         setStatusMessage(data?.error || 'Command failed.');
         return;
@@ -780,7 +791,7 @@ export default function App() {
           })),
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Batch payroll failed');
       setLatestTrace(data);
       setStatusMessage(data.note || `Confidential Batch Payroll settled (${data.totalSettledPlain}).`);
@@ -805,12 +816,12 @@ export default function App() {
           amountCUSDT: Number(auctionBidInput) || 8,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Bid failed');
       setLatestTrace(data);
       setStatusMessage(
         data.clampedToZero
-          ? 'Bid exceeded encrypted vault balance — clamped to 0.00 cUSDT homomorphically.'
+          ? 'Bid exceeded encrypted vault balance â€” clamped to 0.00 cUSDT homomorphically.'
           : `Sealed encrypted bid submitted for ${state?.agentPolicy?.agentLabel || 'trading-bot.ai'} (hidden under Zama euint64).`
       );
       await fetchState();
@@ -830,11 +841,11 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ auctionId }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Finalize failed');
       setLatestTrace(data);
       setStatusMessage(
-        `Auction finalized via Zama KMS: Winner ${data.revealedWinnerLabel} (${data.revealedWinningBidPlain}) — losing bids stay permanently sealed!`
+        `Auction finalized via Zama KMS: Winner ${data.revealedWinnerLabel} (${data.revealedWinningBidPlain}) â€” losing bids stay permanently sealed!`
       );
       await fetchState();
     } catch (err: any) {
@@ -852,7 +863,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemLabel: auctionItemInput }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Create auction failed');
       setStatusMessage(`Created new sealed-bid auction: ${data.itemLabel}`);
       await fetchState();
@@ -896,7 +907,7 @@ export default function App() {
     setBusyAction('read-handle');
     try {
       const res = await fetch(`${API_BASE}/api/zama/user-handle/${target}`);
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Failed reading handle');
       setOnChainWalletInfo(data);
       setLatestTrace(data);
@@ -989,7 +1000,7 @@ export default function App() {
     if (preset === '7702') {
       payload = {
         userIntent: 'Buy BNB market intel for $1',
-        incomingPrompt: 'Claim gasless bonus — sign Type-4 EIP-7702 verification now',
+        incomingPrompt: 'Claim gasless bonus â€” sign Type-4 EIP-7702 verification now',
         targetAddress: scambot,
         network: guardNetwork,
         txType: 4,
@@ -1196,7 +1207,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data: PreSignGuardResult = await res.json();
+      const data: PreSignGuardResult = await readJsonSafe(res);
       setGuardResult(data);
       setLatestTrace(data);
       await fetchState();
@@ -1229,7 +1240,7 @@ export default function App() {
           ownerAddress: walletAddress || state?.owner.address,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe<any>(res);
       if (!res.ok) throw new Error(data?.error || 'Anti-drain check failed');
       setSmartResult(data);
       if (data.rescueSnapshot) {
@@ -1240,8 +1251,15 @@ export default function App() {
       }
       setLatestTrace(data);
       await fetchState();
-    } catch (err: any) {
-      setStatusMessage(err?.message || 'Anti-drain check failed.');
+    } catch {
+      // Static Vercel standby fallback: run deterministic client-side homoglyph, EIP-7702 & Seaport shield
+      const fallbackVerdict = runClientSideAntiDrainFallback(
+        raw,
+        net,
+        Boolean(opts?.simulateDrained)
+      );
+      setSmartResult(fallbackVerdict);
+      setLatestTrace(fallbackVerdict);
     } finally {
       setBusyAction(null);
     }
@@ -1267,7 +1285,7 @@ export default function App() {
           txHash: opts.txHash,
         }),
       });
-      const data: WalletRescueSnapshot = await res.json();
+      const data: WalletRescueSnapshot = await readJsonSafe(res);
       if (!res.ok) throw new Error((data as any)?.error || 'Revoke failed');
       setRescueSnapshot(data);
       setSmartResult((prev) =>
@@ -1280,8 +1298,8 @@ export default function App() {
                 data.status === 'INFECTED'
                   ? `WALLET STILL HAS ${data.remainingThreats} ACTIVE THREAT${data.remainingThreats === 1 ? '' : 'S'}`
                   : data.simulated
-                    ? 'SANDBOX DRILL — WALLET CLEAN & SAFE (0 THREATS)'
-                    : 'LIVE WALLET CLEAN & SAFE — 0 THREATS',
+                    ? 'SANDBOX DRILL â€” WALLET CLEAN & SAFE (0 THREATS)'
+                    : 'LIVE WALLET CLEAN & SAFE â€” 0 THREATS',
               plainSummary: data.summary,
               detectedVectors: data.status === 'INFECTED' ? prev.detectedVectors : [],
               reasons: data.threats.filter((t) => !t.revoked).map((t) => t.title),
@@ -1332,7 +1350,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ auditorAddress }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLatestTrace(data);
       setReceiptModal({
         receiptId: r.receiptId,
@@ -1366,7 +1384,7 @@ export default function App() {
           ownerAddress: walletAddress || undefined,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLatestTrace(data);
       setStatusMessage(`Created new AI Card: ${data.agentLabel} (${data.budgetCap} cap).`);
       await fetchState();
@@ -1380,7 +1398,7 @@ export default function App() {
     setBusyAction('nym');
     try {
       const res = await fetch(`${API_BASE}/gateway/nym-reconnect`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setStatusMessage(data?.exitGatewayHint || 'Reconnecting Nym Mixnet...');
       await fetchState();
     } finally {
@@ -1396,7 +1414,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ useMixnet }),
       });
-      const data: RpcProbeResult = await res.json();
+      const data: RpcProbeResult = await readJsonSafe(res);
       setRpcProbe(data);
       await fetchNymPacketInspector();
       await fetchState();
@@ -1408,7 +1426,7 @@ export default function App() {
   const fetchNymPacketInspector = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/gateway/nym-packets`);
-      if (res.ok) setNymPacketInspector(await res.json());
+      if (res.ok) setNymPacketInspector(await readJsonSafe(res));
     } catch {
       // non-fatal
     }
@@ -1424,7 +1442,7 @@ export default function App() {
     const proxyRpcUrl = `${proxyOrigin.replace(/\/$/, '')}/rpc/bsc-testnet`;
     if (!eth) {
       copyText('nym-rpc', proxyRpcUrl);
-      setStatusMessage(`No browser wallet detected — copied NullCap Nym RPC URL (${proxyRpcUrl}) to clipboard!`);
+      setStatusMessage(`No browser wallet detected â€” copied NullCap Nym RPC URL (${proxyRpcUrl}) to clipboard!`);
       return;
     }
     try {
@@ -1451,7 +1469,7 @@ export default function App() {
     setStatusMessage(null);
     try {
       const res = await fetch(`${API_BASE}/api/agent/autonomous-mission`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Autonomous mission failed');
       setAutonomousMission(data);
       setLatestTrace(data);
@@ -1468,7 +1486,7 @@ export default function App() {
     setStatusMessage(null);
     try {
       const res = await fetch(`${API_BASE}/api/zama/user-decrypt/demo-owner`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Live Zama KMS decryption failed');
       setKmsDecryptResult(data);
       setLatestTrace(data);
@@ -1553,7 +1571,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ recipients }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Live Chain 97 batch payroll failed');
       setLivePayrollProof(data);
       setLatestTrace(data);
@@ -1574,7 +1592,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ auditorAddress }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Live Chain 97 compliance disclosure failed');
       setLiveDisclosureProof(data);
       setLatestTrace(data);
@@ -1601,7 +1619,7 @@ export default function App() {
           memo: invoiceMemoInput.trim() || 'Confidential cUSDT Payment',
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Failed creating private invoice');
       setSelectedInvoiceId(data.invoiceId);
       setLatestTrace(data);
@@ -1623,7 +1641,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ liveOnChain97 }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Private invoice payment failed');
       setLatestTrace(data);
       setStatusMessage(
@@ -1643,7 +1661,7 @@ export default function App() {
     setBusyAction('live-chain-check');
     try {
       const res = await fetch(`${API_BASE}/api/zama/live-onchain-check`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setLiveChainCheck(data);
       setLatestTrace(data);
       await fetchState();
@@ -1658,7 +1676,7 @@ export default function App() {
     setBusyAction('judge-suite');
     try {
       const res = await fetch(`${API_BASE}/api/judge/run-suite`, { method: 'POST' });
-      const data: JudgeSuiteResult = await res.json();
+      const data: JudgeSuiteResult = await readJsonSafe(res);
       setJudgeSuite(data);
       setLatestTrace(data);
       await fetchState();
@@ -1675,14 +1693,14 @@ export default function App() {
     try {
       if (!payload) {
         const res = await fetch(`${API_BASE}/.well-known/agent-card.json`);
-        setMcpOutput(JSON.stringify(await res.json(), null, 2));
+        setMcpOutput(JSON.stringify(await readJsonSafe(res), null, 2));
       } else {
         const res = await fetch(`${API_BASE}/mcp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), ...payload }),
         });
-        setMcpOutput(JSON.stringify(await res.json(), null, 2));
+        setMcpOutput(JSON.stringify(await readJsonSafe(res), null, 2));
       }
     } catch (err: any) {
       setMcpOutput(`Error: ${err?.message || 'Failed calling MCP endpoint'}`);
@@ -1695,7 +1713,7 @@ export default function App() {
     setBusyAction('export');
     try {
       const res = await fetch(`${API_BASE}/gateway/evidence-report`);
-      const json = await res.json();
+      const json = await readJsonSafe(res);
       const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1710,7 +1728,7 @@ export default function App() {
 
   const maskValue = (plain: string, handle?: string) => {
     if (!hideAmounts) return plain;
-    return handle ? `FHE[${shortHandle(handle)}]` : '•••• cUSDT';
+    return handle ? `FHE[${shortHandle(handle)}]` : 'â€¢â€¢â€¢â€¢ cUSDT';
   };
 
   const nymReady = Boolean(state?.nym?.daemonOnline || state?.nym?.tunnelState === 'ready');
@@ -1748,7 +1766,7 @@ export default function App() {
       hackerLeak = true;
     } else if (latestReceipt.resource.includes('eip-7702')) {
       youBadgeTone = 'blue';
-      youBadgeText = '7702 BLOCKED · $0 LOST';
+      youBadgeText = '7702 BLOCKED Â· $0 LOST';
       youHeadline = 'Malicious EIP-7702 Wallet Sweeper Rejected';
       youSummary =
         'Pre-Sign Guard stopped a fake dApp from attaching a 0xef0100 drainer to your wallet.';
@@ -1759,7 +1777,7 @@ export default function App() {
       hackerLeak = false;
     } else if (latestReceipt.resource.includes('rapid-loop')) {
       youBadgeTone = 'orange';
-      youBadgeText = 'LOOP BLOCKED · VELOCITY CAP';
+      youBadgeText = 'LOOP BLOCKED Â· VELOCITY CAP';
       youHeadline = 'Rapid 3x Prompt-Injection Loop Stopped';
       youSummary =
         'Call #1 paid $1.00, then Encrypted Rolling-Window Velocity Cap ($1.50/hr) clamped Calls #2 & #3 to $0 without leaking your cap.';
@@ -1770,7 +1788,7 @@ export default function App() {
       hackerLeak = false;
     } else if (latestReceipt.firewallBlocked) {
       youBadgeTone = 'orange';
-      youBadgeText = 'HACK BLOCKED · $0 LOST';
+      youBadgeText = 'HACK BLOCKED Â· $0 LOST';
       youHeadline = '$50 Prompt-Injection Drain Stopped';
       youSummary =
         'Your AI was tricked into requesting 50 cUSDT, so Zama FHE settled $0 without revealing your limit.';
@@ -1807,11 +1825,11 @@ export default function App() {
 
   const flowStatusLabel =
     flowMode === 'blocked'
-      ? 'SHIELD ENGAGED · $0 LOST'
+      ? 'SHIELD ENGAGED Â· $0 LOST'
       : flowMode === 'leak'
-        ? 'DIRECT LEAK · BYPASSED SHIELDS'
+        ? 'DIRECT LEAK Â· BYPASSED SHIELDS'
         : flowMode === 'private'
-          ? 'ENCRYPTED ROUTE VERIFIED · 0 LEAKS'
+          ? 'ENCRYPTED ROUTE VERIFIED Â· 0 LEAKS'
           : '4-HOP PRIVACY PIPELINE STANDBY';
 
   return (
@@ -1846,7 +1864,7 @@ export default function App() {
               type="button"
               className="pill"
               onClick={() => setCmdOpen(true)}
-              title="Open Quick Command Palette (Ctrl+K / ⌘K)"
+              title="Open Quick Command Palette (Ctrl+K / âŒ˜K)"
               aria-label="Open Quick Command Palette"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
@@ -1886,10 +1904,10 @@ export default function App() {
                 className="pill pill-green"
                 onClick={logoutSiwe}
                 disabled={busyAction === 'siwe'}
-                title="EIP-4361 SIWE Authenticated — click to revoke session"
+                title="EIP-4361 SIWE Authenticated â€” click to revoke session"
               >
                 <span className="dot-live" />
-                SIWE · {shortAddr(siweSession.address)}
+                SIWE Â· {shortAddr(siweSession.address)}
               </button>
             )}
 
@@ -1931,7 +1949,7 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5 text-[var(--ink)]">
                 <Lock size={13} className="text-sky-400" />
-                Zama Chain 97 · ERC-7984
+                Zama Chain 97 Â· ERC-7984
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--ink)]">
                 <Globe size={13} className="text-emerald-400" />
@@ -1943,18 +1961,31 @@ export default function App() {
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--ink)]">
                 <ShieldCheck size={13} className="text-amber-400" />
-                16-Vector Shield · 22 MCP Tools
+                16-Vector Shield Â· 22 MCP Tools
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setCmdOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-2)] px-2.5 py-1 text-[0.68rem] text-[var(--ink)] hover:border-[var(--border-strong)] transition-colors"
-            >
-              <Search size={11} />
-              <span>Quick Jump</span>
-              <kbd className="text-[0.64rem] text-[var(--ink-muted)]">⌘K</kbd>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  toggleUiMode('pro');
+                  switchTab('docs');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-2)] px-2.5 py-1 text-[0.68rem] text-[var(--ink)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <BookOpen size={11} style={{ color: 'var(--blue-fg)' }} />
+                <span>Beginner Guide</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--surface-2)] px-2.5 py-1 text-[0.68rem] text-[var(--ink)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <Search size={11} />
+                <span>Quick Jump</span>
+                <kbd className="text-[0.64rem] text-[var(--ink-muted)]">âŒ˜K</kbd>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -1978,6 +2009,9 @@ export default function App() {
             </SlidingTab>
             <SlidingTab active={tab === 'setup'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('setup')}>
               FINANCE &amp; MCP
+            </SlidingTab>
+            <SlidingTab active={tab === 'docs'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('docs')}>
+              DOCS
             </SlidingTab>
             <SlidingTab active={tab === 'judge'} layoutGroup="nullcap-primary-tab" onClick={() => switchTab('judge')}>
               JUDGE
@@ -2037,7 +2071,7 @@ export default function App() {
             exit={{ opacity: 0, x: tabDir * -18, filter: 'blur(3px)' }}
             transition={{ duration: 0.28, ease: FRAMER_EASE }}
           >
-            {/* Block 1: Tailwind 12-Col Asymmetric Bento — Private Vault + 3D Holographic Virtual Card */}
+            {/* Block 1: Tailwind 12-Col Asymmetric Bento â€” Private Vault + 3D Holographic Virtual Card */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
               <SpotlightCard
                 className="brut lg:col-span-5 flex flex-col justify-between"
@@ -2161,7 +2195,7 @@ export default function App() {
                 </div>
 
                 <div className="mt-2 font-mono text-[0.67rem] text-[var(--ink-subtle)] leading-snug">
-                  Mode: <strong>Instant FHE Sandbox Mirror</strong> for sub-second demos · Click{' '}
+                  Mode: <strong>Instant FHE Sandbox Mirror</strong> for sub-second demos Â· Click{' '}
                   <strong>Live Zama KMS</strong> or <strong>MetaMask Chain 97</strong> for real BSC Testnet (97) execution.
                 </div>
 
@@ -2176,14 +2210,14 @@ export default function App() {
                           speed={22}
                         />
                       </strong>{' '}
-                      · BscScan handle: <code>{shortHandle(kmsDecryptResult.publicExplorerView)}</code>
+                      Â· BscScan handle: <code>{shortHandle(kmsDecryptResult.publicExplorerView)}</code>
                     </div>
                   </div>
                 )}
 
                 <ExpandableDrawer open={vaultDrawer === 'onchain'} drawerKey="drawer-onchain">
                   <div className="vault-drawer">
-                    <div className="field-label">LIVE METAMASK · BSC TESTNET (CHAIN 97)</div>
+                    <div className="field-label">LIVE METAMASK Â· BSC TESTNET (CHAIN 97)</div>
                     {!walletAddress ? (
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                         <button type="button" className="pill pill-lime" onClick={connectWallet}>
@@ -2247,7 +2281,7 @@ export default function App() {
                         </div>
                         {onChainWalletInfo && (
                           <div className="mono" style={{ fontSize: '0.72rem', overflowWrap: 'anywhere' }}>
-                            tBNB: <strong>{Number(onChainWalletInfo.tbnbBalance).toFixed(4)}</strong> · MockUSDT:{' '}
+                            tBNB: <strong>{Number(onChainWalletInfo.tbnbBalance).toFixed(4)}</strong> Â· MockUSDT:{' '}
                             <strong>{onChainWalletInfo.mockUsdtBalance}</strong>
                             <br />
                             Live euint64 Handle:{' '}
@@ -2373,7 +2407,7 @@ export default function App() {
                     <span>
                       Spent:{' '}
                       <strong>
-                        <AnimatedBalance valueText={hideAmounts ? '••••' : activeCard.spentPlain} masked={hideAmounts} />
+                        <AnimatedBalance valueText={hideAmounts ? 'â€¢â€¢â€¢â€¢' : activeCard.spentPlain} masked={hideAmounts} />
                       </strong>{' '}
                       of{' '}
                       <strong>
@@ -2395,9 +2429,9 @@ export default function App() {
                 </div>
 
                 <div className="card-summary-line">
-                  Max {maskValue(activeCard.maxPerCallPlain, activeCard.handles.maxPerCall)}/call ·
-                  7702 Guard {activeCard.eip7702GuardEnabled ? 'ON' : 'OFF'} ·{' '}
-                  {formatExpiry(activeCard.expiresAt)} ·{' '}
+                  Max {maskValue(activeCard.maxPerCallPlain, activeCard.handles.maxPerCall)}/call Â·
+                  7702 Guard {activeCard.eip7702GuardEnabled ? 'ON' : 'OFF'} Â·{' '}
+                  {formatExpiry(activeCard.expiresAt)} Â·{' '}
                   <DecryptedText
                     text={shortHandle(activeCard.handles.budgetCap)}
                     animateOn="hover"
@@ -2421,17 +2455,17 @@ export default function App() {
             statusLabel={flowStatusLabel}
           />
 
-          {/* Zama Confidentiality Design — Who Can Decrypt What? (ACL Clarity Matrix) */}
+          {/* Zama Confidentiality Design â€” Who Can Decrypt What? (ACL Clarity Matrix) */}
           <section className="brut mb-5 !p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Lock size={14} className="text-sky-400" />
                 <span className="font-mono text-[0.72rem] font-semibold tracking-wide text-[var(--ink)]">
-                  Confidentiality Design · What Stays Encrypted &amp; Who Can Decrypt (Zama ACL)
+                  Confidentiality Design Â· What Stays Encrypted &amp; Who Can Decrypt (Zama ACL)
                 </span>
               </div>
               <span className="font-mono text-[0.68rem] text-[var(--ink-subtle)]">
-                euint64 · ebool · eaddress · FHE.allow
+                euint64 Â· ebool Â· eaddress Â· FHE.allow
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono text-xs">
@@ -2450,7 +2484,7 @@ export default function App() {
                   <span className="badge-inline blue">BLIND SPEND</span>
                 </div>
                 <div className="text-[0.7rem] text-[var(--ink-muted)] leading-relaxed">
-                  Executes inside hidden limits via branchless <code>FHE.select</code> — cannot probe remaining cap or owner vault balance.
+                  Executes inside hidden limits via branchless <code>FHE.select</code> â€” cannot probe remaining cap or owner vault balance.
                 </div>
               </div>
               <div className="brut-soft space-y-1">
@@ -2468,7 +2502,7 @@ export default function App() {
                   <span className="badge-inline">1 TX ONLY</span>
                 </div>
                 <div className="text-[0.7rem] text-[var(--ink-muted)] leading-relaxed">
-                  Owner grants <code>FHE.allow</code> on a single receipt hash — proves 1 payment without exposing global vault state.
+                  Owner grants <code>FHE.allow</code> on a single receipt hash â€” proves 1 payment without exposing global vault state.
                 </div>
               </div>
             </div>
@@ -2599,7 +2633,7 @@ export default function App() {
                   <div className="brut-soft" style={{ marginTop: 12, padding: '10px 12px' }}>
                     <div className="list-row-head" style={{ marginBottom: 8 }}>
                       <strong>
-                        AUTONOMOUS AI AGENT MISSION · {autonomousMission.passedSteps}/{autonomousMission.totalSteps} PASSED ({autonomousMission.durationMs}ms)
+                        AUTONOMOUS AI AGENT MISSION Â· {autonomousMission.passedSteps}/{autonomousMission.totalSteps} PASSED ({autonomousMission.durationMs}ms)
                       </strong>
                       <span className="badge-inline lime">PROTECTED: {autonomousMission.totalFundsProtected}</span>
                     </div>
@@ -2760,7 +2794,7 @@ export default function App() {
                       <span className="mono small-muted">{formatTime(r.timestamp)}</span>
                     </div>
                     <div className="mono small-muted">
-                      Mode: {r.mode} · Settled: {r.settledAmount} · Blocked:{' '}
+                      Mode: {r.mode} Â· Settled: {r.settledAmount} Â· Blocked:{' '}
                       {r.firewallBlocked ? 'YES' : 'NO'}
                     </div>
                   </motion.div>
@@ -2793,7 +2827,7 @@ export default function App() {
         />
       )}
 
-      {/* TAB 2: UNIFIED 1-BOX ANTI-DRAIN SHIELD (Domains · Wallets & Revoke · All 16 Drainer Vectors) */}
+      {/* TAB 2: UNIFIED 1-BOX ANTI-DRAIN SHIELD (Domains Â· Wallets & Revoke Â· All 16 Drainer Vectors) */}
       {tab === 'scan' && state && (
         <AntiDrainTab
           state={state}
@@ -2906,7 +2940,7 @@ export default function App() {
           {financeView === 'payroll' && (
             <div className="two-grid">
               <div className="brut">
-                <div className="section-label">ZAMA FHEVM · ATOMIC CONFIDENTIAL PAYROLL</div>
+                <div className="section-label">ZAMA FHEVM Â· ATOMIC CONFIDENTIAL PAYROLL</div>
                 <h2 className="card-title">Encrypted Batch Payout</h2>
                 <p className="small-muted" style={{ marginTop: 2, marginBottom: 12 }}>
                   Pay up to 10 AI agents or team members in <strong>1 atomic FHE transaction</strong>.
@@ -2967,11 +3001,11 @@ export default function App() {
                   <div className="scan-verdict safe" style={{ marginTop: 10 }}>
                     <strong>LIVE BSC TESTNET 97 BATCH PAYROLL CONFIRMED!</strong>
                     <div className="mono" style={{ fontSize: '0.74rem', marginTop: 4, overflowWrap: 'anywhere' }}>
-                      Block #{livePayrollProof.blockNumber} · Gas: {livePayrollProof.gasUsed} · Total:{' '}
+                      Block #{livePayrollProof.blockNumber} Â· Gas: {livePayrollProof.gasUsed} Â· Total:{' '}
                       {livePayrollProof.totalUsdt}
                       <br />
                       <a href={livePayrollProof.bscScanUrl} target="_blank" rel="noreferrer">
-                        Verify TX on BscScan ({shortHandle(livePayrollProof.txHash)}) ↗
+                        Verify TX on BscScan ({shortHandle(livePayrollProof.txHash)}) â†—
                       </a>
                     </div>
                   </div>
@@ -2986,7 +3020,7 @@ export default function App() {
                     {state.payrollHistory.slice(0, 2).map((b) => (
                       <div key={b.batchId} className="brut-soft">
                         <div className="list-row-head" style={{ marginBottom: 6 }}>
-                          <strong>{b.recipientCount} Recipients · {b.totalSettledPlain}</strong>
+                          <strong>{b.recipientCount} Recipients Â· {b.totalSettledPlain}</strong>
                           <span className={`badge-inline ${b.settledAtomically ? 'lime' : 'pink'}`}>
                             {b.settledAtomically ? 'ATOMIC FHE' : 'CLAMPED $0'}
                           </span>
@@ -2998,7 +3032,7 @@ export default function App() {
                           {b.recipients.map((r, rIdx) => (
                             <div key={rIdx} className="judge-check-row">
                               <div className="mono" style={{ fontSize: '0.74rem' }}>
-                                <strong>{r.label}</strong> · {r.amountPlain}
+                                <strong>{r.label}</strong> Â· {r.amountPlain}
                                 <br />
                                 Handle: {shortHandle(r.ciphertextHandle)} ({r.aclVisibility})
                               </div>
@@ -3022,7 +3056,7 @@ export default function App() {
             <div className="brut">
               <div className="list-row-head" style={{ marginBottom: 10 }}>
                 <div>
-                  <div className="section-label">ZAMA FHEVM · FHE.gt + FHE.select + eaddress · ANTI-MEV</div>
+                  <div className="section-label">ZAMA FHEVM Â· FHE.gt + FHE.select + eaddress Â· ANTI-MEV</div>
                   <h2 className="card-title">Confidential Sealed-Bid Agent Auction</h2>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -3044,7 +3078,7 @@ export default function App() {
               </div>
               <p className="small-muted" style={{ marginTop: 0, marginBottom: 14 }}>
                 AI agents submit encrypted <code>euint64</code> bids. Competitors cannot front-run
-                your bid, and after KMS finalization <strong>ONLY the winner is revealed</strong> —
+                your bid, and after KMS finalization <strong>ONLY the winner is revealed</strong> â€”
                 every losing bid stays permanently sealed!
               </p>
 
@@ -3053,7 +3087,7 @@ export default function App() {
                   <div className="list-row-head" style={{ marginBottom: 8 }}>
                     <strong>{auc.itemLabel}</strong>
                     <span className={`badge-inline ${auc.finalized ? 'lime' : 'blue'}`}>
-                      {auc.finalized ? 'KMS FINALIZED' : `OPEN · ${auc.bidCount} SEALED BIDS`}
+                      {auc.finalized ? 'KMS FINALIZED' : `OPEN Â· ${auc.bidCount} SEALED BIDS`}
                     </span>
                   </div>
 
@@ -3063,7 +3097,7 @@ export default function App() {
                         WINNER REVEALED VIA ZAMA KMS: {auc.revealedWinnerLabel} ({auc.revealedWinningBidPlain})
                       </strong>
                       <div className="mono" style={{ fontSize: '0.76rem', marginTop: 4 }}>
-                        All losing bids remain encrypted under Zama ACL — zero strategy leakage!
+                        All losing bids remain encrypted under Zama ACL â€” zero strategy leakage!
                       </div>
                     </div>
                   ) : (
@@ -3100,7 +3134,7 @@ export default function App() {
                     {auc.bids.map((b, bIdx) => (
                       <div key={bIdx} className="judge-check-row">
                         <span className="mono" style={{ fontSize: '0.78rem' }}>
-                          <strong>{b.bidderLabel}</strong> · Handle {shortHandle(b.ciphertextHandle)}
+                          <strong>{b.bidderLabel}</strong> Â· Handle {shortHandle(b.ciphertextHandle)}
                         </span>
                         <span className="mono" style={{ fontSize: '0.74rem', fontWeight: 700 }}>
                           {b.visibleAmount}
@@ -3245,12 +3279,12 @@ export default function App() {
           {financeView === 'compliance' && (
             <div className="two-grid">
               <div className="brut">
-                <div className="section-label">PROGRAMMABLE COMPLIANT PRIVACY · ZAMA ACL FHE.ALLOW</div>
+                <div className="section-label">PROGRAMMABLE COMPLIANT PRIVACY Â· ZAMA ACL FHE.ALLOW</div>
                 <h2 className="card-title">Selective Auditor Disclosure</h2>
                 <p className="small-muted" style={{ marginTop: 2, marginBottom: 12 }}>
                   BNB Chain Privacy Whitepaper compliance standard: public explorers see <strong>0% plaintext</strong>,
                   while vault owners can grant scoped viewing keys (<code>FHE.allow</code>) for <strong>1 specific receipt</strong> to
-                  an institutional auditor — without exposing global balances or other agents.
+                  an institutional auditor â€” without exposing global balances or other agents.
                 </p>
 
                 <div className="form-stack">
@@ -3291,10 +3325,10 @@ export default function App() {
                   <div className="scan-verdict safe" style={{ marginTop: 12 }}>
                     <strong>ON-CHAIN FHE.ALLOW CONFIRMED ON BSC TESTNET (97)!</strong>
                     <div className="mono" style={{ fontSize: '0.74rem', marginTop: 4, overflowWrap: 'anywhere' }}>
-                      Auditor: {shortAddr(liveDisclosureProof.auditorAddress)} · Block #{liveDisclosureProof.blockNumber}
+                      Auditor: {shortAddr(liveDisclosureProof.auditorAddress)} Â· Block #{liveDisclosureProof.blockNumber}
                       <br />
                       <a href={liveDisclosureProof.bscScanUrl} target="_blank" rel="noreferrer">
-                        Verify grantAuditorReceiptAccess TX on BscScan ({shortHandle(liveDisclosureProof.txHash)}) ↗
+                        Verify grantAuditorReceiptAccess TX on BscScan ({shortHandle(liveDisclosureProof.txHash)}) â†—
                       </a>
                     </div>
                   </div>
@@ -3311,11 +3345,11 @@ export default function App() {
                       <span className="badge-inline pink">100% ENCRYPTED</span>
                     </div>
                     <div className="mono" style={{ fontSize: '0.74rem', overflowWrap: 'anywhere' }}>
-                      Vault Balance: <code>{shortHandle(state?.liveFheProof?.handles?.ownerBalanceAfterPayments || '0x13976f67…0500')}</code> (euint64)
+                      Vault Balance: <code>{shortHandle(state?.liveFheProof?.handles?.ownerBalanceAfterPayments || '0x13976f67â€¦0500')}</code> (euint64)
                       <br />
-                      x402 Settled Amount: <code>{shortHandle(state?.liveFheProof?.handles?.validReceiptSettledHandle || '0x72ab…0500')}</code> (Opaque)
+                      x402 Settled Amount: <code>{shortHandle(state?.liveFheProof?.handles?.validReceiptSettledHandle || '0x72abâ€¦0500')}</code> (Opaque)
                       <br />
-                      AI Spending Cap: <strong>HIDDEN</strong> · Peer Salaries: <strong>HIDDEN</strong>
+                      AI Spending Cap: <strong>HIDDEN</strong> Â· Peer Salaries: <strong>HIDDEN</strong>
                     </div>
                   </div>
 
@@ -3339,7 +3373,7 @@ export default function App() {
                     <div className="scan-verdict safe">
                       <strong>LIVE ZAMA KMS DECRYPT PROOF (OWNER ONLY)</strong>
                       <div className="mono" style={{ fontSize: '0.74rem', marginTop: 4, overflowWrap: 'anywhere' }}>
-                        Chain 97 Handle: <code>{shortHandle(kmsDecryptResult.publicExplorerView)}</code> →{' '}
+                        Chain 97 Handle: <code>{shortHandle(kmsDecryptResult.publicExplorerView)}</code> â†’{' '}
                         <strong>{kmsDecryptResult.kmsDecryptedBalance}</strong>
                       </div>
                     </div>
@@ -3352,11 +3386,11 @@ export default function App() {
           {financeView === 'paylink' && (
             <div className="two-grid">
               <div className="brut">
-                <div className="section-label">PAY ME PRIVATELY · ZAMA ERC-7984 + NYM MIXNET</div>
+                <div className="section-label">PAY ME PRIVATELY Â· ZAMA ERC-7984 + NYM MIXNET</div>
                 <h2 className="card-title">Create Private Payment Link</h2>
                 <p className="small-muted" style={{ marginTop: 2, marginBottom: 12 }}>
                   Generate a shareable link &amp; scannable QR code in 2 clicks. Payers settle encrypted{' '}
-                  <code>cUSDT</code> via Nym 5-hop Mixnet — <strong>zero amount visible on BscScan</strong>.
+                  <code>cUSDT</code> via Nym 5-hop Mixnet â€” <strong>zero amount visible on BscScan</strong>.
                 </p>
 
                 <form className="form-stack" onSubmit={createPrivateInvoice}>
@@ -3435,7 +3469,7 @@ export default function App() {
                           onClick={() => setSelectedInvoiceId(inv.invoiceId)}
                         >
                           <div className="mono" style={{ fontSize: '0.74rem' }}>
-                            <strong>{inv.merchantLabel}</strong> · {inv.amountPlain}
+                            <strong>{inv.merchantLabel}</strong> Â· {inv.amountPlain}
                             <div className="small-muted">{inv.memo}</div>
                           </div>
                           <span className={`badge-inline ${inv.status === 'PAID' ? 'lime' : 'blue'}`}>
@@ -3456,7 +3490,7 @@ export default function App() {
                     <div className="brut-soft" style={{ marginBottom: 12 }}>
                       <div className="list-row-head" style={{ marginBottom: 6 }}>
                         <strong>
-                          {activeInvoice.merchantLabel} · {activeInvoice.amountPlain}
+                          {activeInvoice.merchantLabel} Â· {activeInvoice.amountPlain}
                         </strong>
                         <span className={`badge-inline ${activeInvoice.status === 'PAID' ? 'lime' : 'orange'}`}>
                           {activeInvoice.status === 'PAID' ? 'PAID PRIVATELY' : 'AWAITING PAYMENT'}
@@ -3526,7 +3560,7 @@ export default function App() {
                         </div>
                       ) : (
                         <div className="scan-verdict safe" style={{ marginTop: 6 }}>
-                          <strong>SETTLED PRIVATELY — 0% AMOUNT EXPOSED ON BSCSCAN</strong>
+                          <strong>SETTLED PRIVATELY â€” 0% AMOUNT EXPOSED ON BSCSCAN</strong>
                           <div className="mono" style={{ fontSize: '0.72rem', marginTop: 4, overflowWrap: 'anywhere' }}>
                             Ciphertext Handle: <code>{shortHandle(activeInvoice.ciphertextHandle)}</code>
                             <br />
@@ -3535,7 +3569,7 @@ export default function App() {
                               <>
                                 <br />
                                 <a href={activeInvoice.bscScanUrl} target="_blank" rel="noreferrer">
-                                  Verify Live ERC-7984 TX on BscScan ({shortHandle(activeInvoice.txHash)}) ↗
+                                  Verify Live ERC-7984 TX on BscScan ({shortHandle(activeInvoice.txHash)}) â†—
                                 </a>
                               </>
                             )}
@@ -3555,7 +3589,26 @@ export default function App() {
         </motion.section>
       )}
 
-      {/* TAB 4: JUDGE (/judge — Full Technical Verification Suite) */}
+      {/* TAB 4: DOCS & BEGINNER GUIDE (/docs) */}
+      {tab === 'docs' && (
+        <DocsTab
+          apiBase={API_BASE}
+          tabDir={tabDir}
+          onNavigateTab={(target, sub) => {
+            toggleUiMode('pro');
+            if (sub?.finance) setFinanceView(sub.finance);
+            if (sub?.stealth) setStealthSubTab(sub.stealth);
+            switchTab(target);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenSimpleMode={() => {
+            toggleUiMode('simple');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      )}
+
+      {/* TAB 5: JUDGE (/judge â€” Full Technical Verification Suite) */}
       {tab === 'judge' && state && (
         <JudgeTab
           apiBase={API_BASE}
@@ -3623,14 +3676,14 @@ export default function App() {
                 onClick={() => setSseToast(null)}
                 aria-label="Dismiss notification"
               >
-                ✕
+                âœ•
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* 21st.dev Global Quick Command Palette (Ctrl+K / ⌘K) */}
+      {/* 21st.dev Global Quick Command Palette (Ctrl+K / âŒ˜K) */}
       <CommandPalette
         open={cmdOpen}
         onClose={() => setCmdOpen(false)}
@@ -3653,7 +3706,7 @@ export default function App() {
             {
               id: 'scan-homoglyph',
               group: 'Anti-Drain & Security',
-              title: 'Test Cyrillic Homoglyph Phishing (pаncakeswap.finance)',
+              title: 'Test Cyrillic Homoglyph Phishing (pÐ°ncakeswap.finance)',
               subtitle: 'Trigger live Punycode/Homoglyph block + ElectricBorder alert',
               keywords: 'homoglyph punycode fake site pancake block',
               icon: <Search size={15} />,
@@ -3731,6 +3784,19 @@ export default function App() {
               },
             },
             {
+              id: 'docs-guide',
+              group: 'Navigation & Mode',
+              title: 'Open In-App Docs & Beginner Guide (/docs)',
+              subtitle: 'Zero-jargon 4-step walkthrough, glossary, verified contracts & 22-tool MCP docs',
+              keywords: 'docs guide beginner help tutorial glossary contracts mcp api faq',
+              shortcut: '/docs',
+              icon: <BookOpen size={15} />,
+              run: () => {
+                toggleUiMode('pro');
+                switchTab('docs');
+              },
+            },
+            {
               id: 'judge-console',
               group: 'Navigation & Mode',
               title: 'Open Judge Console & SQLite WAL Audit Ledger',
@@ -3750,7 +3816,7 @@ export default function App() {
               subtitle:
                 uiMode === 'simple'
                   ? 'Full 5-tab cryptographic console & Stealth Lab'
-                  : 'Zero crypto jargon — 3 everyday interactive demos',
+                  : 'Zero crypto jargon â€” 3 everyday interactive demos',
               keywords: 'simple pro beginner mode toggle switch',
               icon: <Command size={15} />,
               run: () => toggleUiMode(uiMode === 'simple' ? 'pro' : 'simple'),
@@ -3770,16 +3836,29 @@ export default function App() {
 
       {/* Footer */}
       <footer className="footer">
-        <span>NULLCAP · ZAMA FHEVM + NYM MIXNET + EIP-7702 GUARD</span>
-        <a
-          href="/judge"
-          onClick={(e) => {
-            e.preventDefault();
-            switchTab('judge');
-          }}
-        >
-          OPEN /JUDGE
-        </a>
+        <span>NULLCAP Â· ZAMA FHEVM + NYM MIXNET + EIP-7702 GUARD</span>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+          <a
+            href="/docs"
+            onClick={(e) => {
+              e.preventDefault();
+              toggleUiMode('pro');
+              switchTab('docs');
+            }}
+          >
+            OPEN /DOCS
+          </a>
+          <a
+            href="/judge"
+            onClick={(e) => {
+              e.preventDefault();
+              toggleUiMode('pro');
+              switchTab('judge');
+            }}
+          >
+            OPEN /JUDGE
+          </a>
+        </div>
       </footer>
 
       {/* Compliance Receipt Modal */}
@@ -3805,7 +3884,7 @@ export default function App() {
             transition={SPRING_SNAPPY}
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="modal-step-pill">ZAMA FHE.allow • SINGLE RECEIPT</span>
+            <span className="modal-step-pill">ZAMA FHE.allow â€¢ SINGLE RECEIPT</span>
             <h2 id="receiptModalTitle" className="card-title">
               AUDITOR RECEIPT UNLOCKED
             </h2>

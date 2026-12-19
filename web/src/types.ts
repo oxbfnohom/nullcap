@@ -1,4 +1,4 @@
-export type TabId = 'card' | 'stealth' | 'scan' | 'setup' | 'judge';
+export type TabId = 'card' | 'stealth' | 'scan' | 'setup' | 'docs' | 'judge';
 export type ThemeMode = 'light' | 'dark';
 
 export interface VirtualCardSummary {

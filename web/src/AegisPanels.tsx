@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Award, ExternalLink, Radar, ShieldBan, Users } from 'lucide-react';
 import { MagneticButton, SpotlightCard, VerdictMotionBox } from './MotionPrimitives';
 import { ElectricBorder } from './components/ReactBits';
+import { readJsonSafe } from './utils/safeFetch';
 
 export interface AegisPanelsProps {
   apiBase: string;
@@ -23,9 +24,9 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
   const loadAegis = useCallback(async () => {
     try {
       const res = await fetch(`${apiBase}/api/aegis/state`);
-      if (res.ok) setAegis(await res.json());
+      if (res.ok) setAegis(await readJsonSafe(res));
     } catch {
-      // ignore transient error
+      // ignore transient or standby error
     }
   }, [apiBase]);
 
@@ -41,7 +42,7 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amountUsdt }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Tripwire spend failed');
       setLatestTripwire(data.receipt);
       onStatus(data.receipt?.note || 'Aegis Tripwire executed.');
@@ -56,10 +57,14 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
   const resetQuarantine = async () => {
     setBusy('tw-reset');
     try {
-      await fetch(`${apiBase}/api/aegis/tripwire/reset`, { method: 'POST' });
+      const res = await fetch(`${apiBase}/api/aegis/tripwire/reset`, { method: 'POST' });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(data?.error || 'Quarantine reset failed');
       setLatestTripwire(null);
       onStatus('Owner cleared encrypted ebool isCompromised back to FALSE.');
       await loadAegis();
+    } catch (err: any) {
+      onStatus(err?.message || 'Quarantine reset failed');
     } finally {
       setBusy(null);
     }
@@ -75,7 +80,7 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ score: scoreToUse }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Escrow evaluation failed');
       setEscrowResult(data);
       onStatus(data.summary || 'Blind A2A Escrow settled.');
@@ -95,7 +100,7 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ memberLabel: synMember, shareUsdt: Number(synShare) || 2.5 }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Contribution failed');
       onStatus(`Encrypted share committed for ${data.contribution?.memberLabel} via Nym Mixnet.`);
       await loadAegis();
@@ -110,7 +115,7 @@ export function AegisPanels({ apiBase, liveFheProof, section = 'all', onStatus }
     setBusy('syn-fin');
     try {
       const res = await fetch(`${apiBase}/api/aegis/syndicate/finalize`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Syndicate finalization failed');
       setSynResult(data);
       onStatus(data.summary || 'Confidential Syndicate finalized.');

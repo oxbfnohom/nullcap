@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import { FRAMER_EASE, MagneticButton, SpotlightCard, VerdictMotionBox } from './MotionPrimitives';
 import { DecryptedText, ElectricBorder, GlareHover, ShinyText } from './components/ReactBits';
+import { readJsonSafe } from './utils/safeFetch';
+import { TabId } from './types';
 
 export interface SimpleModeViewProps {
   apiBase: string;
   vaultBalancePlain: string;
   nymOnline: boolean;
-  onSwitchToPro: (targetTab?: 'card' | 'stealth' | 'scan' | 'setup' | 'judge') => void;
+  onSwitchToPro: (targetTab?: TabId) => void;
   onRefresh: () => Promise<void>;
   onStatus: (msg: string) => void;
 }
@@ -80,7 +82,7 @@ export function SimpleModeView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, mode: 'nullcap' }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Action failed');
       await onRefresh();
 
@@ -135,7 +137,7 @@ export function SimpleModeView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Check failed');
 
       if (data.overallVerdict === 'SAFE_TO_SIGN') {
@@ -171,7 +173,7 @@ export function SimpleModeView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amountUsd: 25, tokenSymbol: 'USDT' }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Could not create private address');
       setPrivateOutcome({
         payAddress: data.payAddress,
@@ -404,13 +406,25 @@ export function SimpleModeView({
                   <strong className="block text-[0.8rem]">{privateOutcome.headline}</strong>
                   <p className="m-0 leading-relaxed">{privateOutcome.plainExplanation}</p>
                   <div className="grid grid-cols-2 gap-2 font-mono text-[0.7rem]">
-                    <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-center">
+                    <div
+                      className="rounded-lg px-2.5 py-1.5 text-center"
+                      style={{
+                        background: 'var(--pink-bg)',
+                        border: '1px solid var(--pink-border)',
+                      }}
+                    >
                       Normal Crypto<br />
-                      <strong className="text-rose-400">{privateOutcome.publicLeaks}/5 Exposed</strong>
+                      <strong style={{ color: 'var(--pink-fg)' }}>{privateOutcome.publicLeaks}/5 Exposed</strong>
                     </div>
-                    <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-center">
+                    <div
+                      className="rounded-lg px-2.5 py-1.5 text-center"
+                      style={{
+                        background: 'var(--green-bg)',
+                        border: '1px solid var(--green-border)',
+                      }}
+                    >
                       With NullCap<br />
-                      <strong className="text-emerald-400">{privateOutcome.privateLeaks}/5 Exposed</strong>
+                      <strong style={{ color: 'var(--green-fg)' }}>{privateOutcome.privateLeaks}/5 Exposed</strong>
                     </div>
                   </div>
                   <details className="pt-1">

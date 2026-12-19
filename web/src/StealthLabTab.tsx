@@ -25,6 +25,7 @@ import {
 } from './MotionPrimitives';
 import { AegisPanels } from './AegisPanels';
 import { DecryptedText } from './components/ReactBits';
+import { readJsonSafe } from './utils/safeFetch';
 
 export type StealthSubTabId = 'traps' | 'markets' | 'anomapay';
 
@@ -104,7 +105,7 @@ export function StealthLabTab({
   useEffect(() => {
     let active = true;
     fetch(`${apiBase}/api/ecosystem/live`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? readJsonSafe(r) : null))
       .then((data) => {
         if (active && data) setEcosystem(data);
       })
@@ -139,7 +140,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ realAmountCUSDT: 1, decoyCount }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Phantom Chaff failed');
       setChaffResult(data);
       onStatus(
@@ -161,7 +162,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: !duress.active }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Duress toggle failed');
       setMirageTestTrace(null);
       onStatus(
@@ -185,7 +186,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ resourceId: 'onchain-intel', mode: 'nullcap' }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       setMirageTestTrace(data);
       onStatus(
         duress.active
@@ -208,7 +209,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ttlSeconds: 72 * 3600 }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Heartbeat failed');
       onStatus('Encrypted Dead-Man Switch renewed via Nym Mixnet (72h liveness window reset).');
       await onRefresh();
@@ -225,7 +226,7 @@ export function StealthLabTab({
       const res = await fetch(`${apiBase}/api/stealth/deadman/simulate-timeout`, {
         method: 'POST',
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Timeout simulation failed');
       onStatus(
         `DEAD-MAN SWITCH TRIGGERED: ${data.deadMan?.frozenCardsCount ?? 0} AI Cards auto-frozen & encrypted FHE.allow ACL transferred to hidden beneficiary!`
@@ -247,7 +248,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ thresholdCUSDT: Number(thresholdInput) || 10 }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Solvency attestation failed');
       setAttestation(data);
       onStatus(
@@ -270,7 +271,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ attestation }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Verification failed');
       setVerifyResult(data);
     } catch (err: any) {
@@ -288,7 +289,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ realAmountUsdt: 0.5 }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Live Chain 97 Phantom Chaff broadcast failed');
       setLiveChaffProof(data);
       onStatus('LIVE BSC Testnet (97) Phantom Chaff Pair confirmed! Compare Decoy enc(0.00) vs Real enc(0.50) on BscScan.');
@@ -312,7 +313,7 @@ export function StealthLabTab({
           quantityUnits: Number(dpQty) || 2,
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Submit intent failed');
       onStatus(`Encrypted ${dpSide} Intent committed (Anoma Resource ${String(data.resourceCommitment).slice(0, 14)}…) with 0% price leakage!`);
       await onRefresh();
@@ -327,7 +328,7 @@ export function StealthLabTab({
     setBusy('dp-match');
     try {
       const res = await fetch(`${apiBase}/api/darkpool/match`, { method: 'POST' });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Blind match failed');
       setDpMatchResult(data);
       onStatus(data.counterpartyKmsView?.note || 'Blind FHE Dark-Pool Match executed.');
@@ -377,7 +378,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, useMixnet: true }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Shadow simulation failed');
       setSimResult(data);
     } catch (err: any) {
@@ -395,7 +396,7 @@ export function StealthLabTab({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label: 'NullCap Shielded Agent Vault' }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Failed generating AnomaPay PayAddress');
       setAnomaIdentity(data);
       setAnomaPayAddrInput(data.payAddress || '');
@@ -419,7 +420,7 @@ export function StealthLabTab({
           tokenSymbol: 'USDT',
         }),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'AnomaPay ARM proof failed');
       setAnomaCompare(data);
       if (!anomaPayAddrInput && data.payAddress) setAnomaPayAddrInput(data.payAddress);
@@ -435,7 +436,7 @@ export function StealthLabTab({
     setBusy('eco-refresh');
     try {
       const res = await fetch(`${apiBase}/api/ecosystem/live?refresh=1`);
-      const data = await res.json();
+      const data = await readJsonSafe(res);
       if (!res.ok) throw new Error(data?.error || 'Ecosystem probe failed');
       setEcosystem(data);
       onStatus('Verified live Zama Chain 97 & AnomaPay BSC on-chain contracts.');

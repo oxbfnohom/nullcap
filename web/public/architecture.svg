@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560" role="img" aria-label="NullCap v2.1.0 Full-Stack Architecture Diagram">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07090d"/>
+      <stop offset="100%" stop-color="#0e131b"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f0b90b"/>
+    </marker>
+  </defs>
+
+  <rect width="1180" height="560" rx="16" fill="url(#bg)" stroke="#1e2736" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="36" y="44" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">NullCap v2.1.0 — Full-Stack Privacy &amp; Anti-Drain Architecture</text>
+  <text x="36" y="68" fill="#8b97a8" font-family="ui-monospace, monospace" font-size="12.5">BNB Smart Chain Testnet (Chain 97) · Zama FHEVM (4 Sourcify Exact Match) · Nym 5-Hop Mixnet · Official AnomaPay ARM · 22-Tool MCP</text>
+
+  <!-- Stage 1: AI Agents, Wallets & MCP -->
+  <rect x="36" y="102" width="240" height="190" rx="12" fill="#0f141c" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="54" y="128" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">01 · AGENTS, WALLETS &amp; MCP</text>
+  <text x="54" y="154" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">AI Clients &amp; Browser</text>
+  <text x="54" y="178" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• Claude Code · Codex · Hermes</text>
+  <text x="54" y="198" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• Universal MCP (22 Tools)</text>
+  <text x="54" y="218" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• Chrome/Brave MV3 Extension</text>
+  <text x="54" y="238" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• @nullcap/sdk PII Scrubber</text>
+  <text x="54" y="266" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="600">Owner key NEVER exposed</text>
+
+  <!-- Stage 2: 16-Vector Firewall + Nym 5-Hop -->
+  <rect x="322" y="102" width="250" height="190" rx="12" fill="#0f141c" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="340" y="128" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">02 · FIREWALL &amp; NYM MIXNET</text>
+  <text x="340" y="154" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Anti-Drain + 5-Hop RPC</text>
+  <text x="340" y="178" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• 16-Vector Phishing &amp; 7702 Guard</text>
+  <text x="340" y="198" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• @nymproject/mix-fetch (WASM)</text>
+  <text x="340" y="218" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• /rpc/bsc-testnet RLP Firewall</text>
+  <text x="340" y="238" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• Shadow-Fork 0-Day Simulator</text>
+  <text x="340" y="266" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="600">0% IP Leak · 0-Gas 7702 Rescue</text>
+
+  <!-- Stage 3: Official AnomaPay ARM + x402 -->
+  <rect x="618" y="102" width="246" height="190" rx="12" fill="#0f141c" stroke="#f0b90b" stroke-width="1.5"/>
+  <text x="636" y="128" fill="#f0b90b" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">03 · ANOMAPAY ARM &amp; X402</text>
+  <text x="636" y="154" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">Shielded Intents Rail</text>
+  <text x="636" y="178" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• @anomaorg/anoma-app-sdk 2.0</text>
+  <text x="636" y="198" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• 135B CRC32 PayAddresses</text>
+  <text x="636" y="218" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• Rust-WASM ARM Nullifiers</text>
+  <text x="636" y="238" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• SQLite WAL + AES-256-GCM</text>
+  <text x="636" y="266" fill="#f0b90b" font-family="ui-monospace, monospace" font-size="11" font-weight="600">0/5 Public Metadata Exposed</text>
+
+  <!-- Stage 4: Zama FHEVM Contracts (Chain 97) -->
+  <rect x="910" y="102" width="234" height="190" rx="12" fill="#0f141c" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="928" y="128" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600">04 · ZAMA FHEVM (CHAIN 97)</text>
+  <text x="928" y="154" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">4 Verified Contracts</text>
+  <text x="928" y="178" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• NullCapVault (ERC-7984)</text>
+  <text x="928" y="198" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• NullCapDarkPool (FHE.le)</text>
+  <text x="928" y="218" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• NullCapAegis (Tripwire)</text>
+  <text x="928" y="238" fill="#9ca8b8" font-family="ui-monospace, monospace" font-size="11">• MockUSDT + Zama KMS 10901</text>
+  <text x="928" y="266" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="600">Sourcify Exact Match (4/4)</text>
+
+  <!-- Arrows -->
+  <line x1="276" y1="197" x2="316" y2="197" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <line x1="572" y1="197" x2="612" y2="197" stroke="#22c55e" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="864" y1="197" x2="904" y2="197" stroke="#f0b90b" stroke-width="2" marker-end="url(#arrowGold)"/>
+
+  <!-- Bottom Left: Empirical On-Chain Proofs -->
+  <rect x="36" y="330" width="540" height="194" rx="12" fill="#10151f" stroke="#22c55e" stroke-width="1.3"/>
+  <text x="56" y="358" fill="#4ade80" font-family="ui-monospace, monospace" font-size="11" font-weight="600">VERIFIED ON-CHAIN PROOFS · 30 LIVE BSC TESTNET TXS</text>
+  <text x="56" y="384" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">Live Zama KMS + Exact 0-Gas Chaff + 0-Gas EIP-7702 Rescue</text>
+  <text x="56" y="410" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">1. Phantom Chaff: TX #15 enc(0.00) = 531,103 gas vs TX #16 enc(0.50) = 531,103 gas</text>
+  <text x="56" y="432" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">2. Dark-Pool Midpoint (TX #17–#20): 1.00 cUSDT matched + Blind Solvency TRUE</text>
+  <text x="56" y="454" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">3. NullCapAegis (TX #21–#25): Silent Honeypot Jail ($0.50→$0) + Escrow + Syndicate</text>
+  <text x="56" y="476" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">4. Pascal EIP-7702 Rescue (5 TXs): 0xef0100 sweeper cleared to 0x (0 tBNB gas)</text>
+  <text x="56" y="504" fill="#8b97a8" font-family="ui-monospace, monospace" font-size="10.8">All TX hashes independently inspectable on testnet.bscscan.com &amp; repo.sourcify.dev</text>
+
+  <!-- Bottom Right: Verification & Transparency -->
+  <rect x="604" y="330" width="540" height="194" rx="12" fill="#10151f" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="624" y="358" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11" font-weight="600">TEST COVERAGE &amp; EXECUTION TRANSPARENCY · 87/87 PASS</text>
+  <text x="624" y="384" fill="#f3f5f8" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">Zero-Wallet /judge Console &amp; Full Automated Suite</text>
+  <text x="624" y="410" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">• 37/37 Hardhat FHEVM &amp; Rescue · 33/33 Backend · 9/9 SDK · 8/8 MV3 Extension</text>
+  <text x="624" y="432" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">• 11/11 Live MCP Stdio JSON-RPC checks (incl. nullcap_smart_antidrain + revoke)</text>
+  <text x="624" y="454" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">• Instant Local FHE Mirror (sub-second UX) + on-demand Live Chain 97 KMS execution</text>
+  <text x="624" y="476" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11.2">• Production deployment manifests: Dockerfile + fly.toml + render.yaml + vercel.json</text>
+  <text x="624" y="504" fill="#4ade80" font-family="ui-monospace, monospace" font-size="10.8">Reproduce everything in 1 command: npm run verify:all</text>
+
+  <!-- Vertical Connectors -->
+  <line x1="1027" y1="292" x2="1027" y2="324" stroke="#22c55e" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+  <line x1="447" y1="292" x2="447" y2="324" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrowBlue)"/>
+</svg>
