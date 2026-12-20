@@ -247,7 +247,8 @@ export class NullCapVaultEngine {
     ownerAddress?: string;
   }): AgentPolicyState {
     const agentWallet = ethers.Wallet.createRandom();
-    if (params.ownerAddress && ethers.isAddress(params.ownerAddress)) {
+    // Only initialize ownerAddress when explicitly unset (avoid accidental takeover)
+    if (params.ownerAddress && ethers.isAddress(params.ownerAddress) && !this.ownerAddress) {
       this.ownerAddress = ethers.getAddress(params.ownerAddress);
     }
 
@@ -348,17 +349,26 @@ export class NullCapVaultEngine {
     if (!card) {
       throw new Error("VirtualCardNotFound");
     }
-    if (typeof updates.budgetCapCUSDT === "number" && updates.budgetCapCUSDT > 0) {
-      const nextCap = BigInt(Math.round(updates.budgetCapCUSDT * 1_000_000));
+    if (typeof updates.budgetCapCUSDT === "number") {
+      if (!Number.isFinite(updates.budgetCapCUSDT) || updates.budgetCapCUSDT <= 0) {
+        throw new Error("InvalidBudgetCap: budgetCapCUSDT must be a positive number");
+      }
+      const nextCap = BigInt(Math.max(100_000, Math.round(updates.budgetCapCUSDT * 1_000_000)));
       card.budgetCap = nextCap < card.spent ? card.spent : nextCap;
       card.handles.budgetCap = makeCiphertextHandle(`cap:${card.agentLabel}`);
     }
-    if (typeof updates.maxPerCallCUSDT === "number" && updates.maxPerCallCUSDT > 0) {
-      card.maxPerCall = BigInt(Math.round(updates.maxPerCallCUSDT * 1_000_000));
+    if (typeof updates.maxPerCallCUSDT === "number") {
+      if (!Number.isFinite(updates.maxPerCallCUSDT) || updates.maxPerCallCUSDT <= 0) {
+        throw new Error("InvalidMaxPerCall: maxPerCallCUSDT must be a positive number");
+      }
+      card.maxPerCall = BigInt(Math.max(100_000, Math.round(updates.maxPerCallCUSDT * 1_000_000)));
       card.handles.maxPerCall = makeCiphertextHandle(`max:${card.agentLabel}`);
     }
-    if (typeof updates.windowLimitCUSDT === "number" && updates.windowLimitCUSDT > 0) {
-      card.windowLimit = BigInt(Math.round(updates.windowLimitCUSDT * 1_000_000));
+    if (typeof updates.windowLimitCUSDT === "number") {
+      if (!Number.isFinite(updates.windowLimitCUSDT) || updates.windowLimitCUSDT <= 0) {
+        throw new Error("InvalidWindowLimit: windowLimitCUSDT must be a positive number");
+      }
+      card.windowLimit = BigInt(Math.max(100_000, Math.round(updates.windowLimitCUSDT * 1_000_000)));
     }
     if (typeof updates.windowDurationSec === "number" && updates.windowDurationSec >= 60) {
       card.windowDurationSec = Math.round(updates.windowDurationSec);
@@ -527,6 +537,16 @@ export class NullCapVaultEngine {
     const nonceKey = `${params.agent.toLowerCase()}:${params.nonce}`;
     if (this.usedNonces.has(nonceKey)) {
       throw new Error("NonceAlreadyUsed");
+    }
+    // Bind signed resourceHash strictly to the requested resource path
+    const expectedResourceHash = ethers.id(params.resource);
+    if (String(params.resourceHash || "").toLowerCase() !== expectedResourceHash.toLowerCase()) {
+      throw new Error(
+        `ResourceHashMismatch: signed resourceHash does not match requested resource ${params.resource}`
+      );
+    }
+    if (!/^0x[0-9a-fA-F]{64}$/.test(String(params.amountHandle || ""))) {
+      throw new Error("InvalidAmountHandle: expected 32-byte hex ciphertext handle");
     }
     const sigOk = this.verifyEip712Signature(params);
     if (!sigOk) {

@@ -203,11 +203,29 @@ export class DarkPoolIntentEngine {
     const totalNotionalRaw = matched ? midpointRaw * matchedQty : 0n;
 
     if (matched) {
+      const policy = params.vault.activePolicy;
+      if (!policy.active) {
+        throw new Error("PolicyInactive: Virtual card is frozen — unfreeze it before settling dark-pool match.");
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (nowSec > policy.expiresAt) {
+        throw new Error("PolicyExpired: Virtual card expired.");
+      }
+      if (totalNotionalRaw > policy.maxPerCall) {
+        throw new Error("PolicyViolation: Blind dark-pool notional exceeds active card maxPerCall.");
+      }
+      const remainingBudget = policy.budgetCap > policy.spent ? policy.budgetCap - policy.spent : 0n;
+      if (totalNotionalRaw > remainingBudget) {
+        throw new Error("PolicyViolation: Blind dark-pool notional exceeds remaining card budget.");
+      }
       if (totalNotionalRaw > params.vault.ownerBalance) {
         throw new Error("Insufficient encrypted vault cUSDT balance to settle blind dark-pool match.");
       }
       params.vault.ownerBalance -= totalNotionalRaw;
       params.vault.merchantBalance += totalNotionalRaw;
+      policy.spent += totalNotionalRaw;
+      policy.approvedCalls += 1;
+      policy.totalAttempts += 1;
       sell.status = "MATCHED";
       buy.status = "MATCHED";
       this.spentNullifiers.add(sell.nullifierHash);

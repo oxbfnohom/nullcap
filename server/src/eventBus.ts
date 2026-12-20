@@ -82,7 +82,13 @@ export class NullCapEventBus {
     return `id: ${evt.seq}\nevent: nullcap\ndata: ${JSON.stringify(evt)}\n\n`;
   }
 
+  private static readonly MAX_SSE_CLIENTS = 100;
+
   public attachSseClient(req: Request, res: Response): void {
+    if (this.clients.size >= NullCapEventBus.MAX_SSE_CLIENTS) {
+      res.status(503).json({ error: "SSE live stream at capacity — please retry shortly." });
+      return;
+    }
     const clientId = `sse-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");

@@ -457,23 +457,23 @@ export async function executeLiveBatchPayrollOnChain97(params: {
   });
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const wallet = new ethers.Wallet(pk, provider);
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
-  const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
-  const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [bscChain],
-      signer: wallet,
-      relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
-      storage: new MemoryStorage(),
-    })
-  );
-
+  let sdk: any;
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const wallet = new ethers.Wallet(pk, provider);
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
+    const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
+    const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
+    sdk = new ZamaSDK(
+      createConfig({
+        chains: [bscChain],
+        signer: wallet,
+        relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
+        storage: new MemoryStorage(),
+      })
+    );
     await sdk.signer.refreshWalletAccount();
     const enc = await sdk.encrypt({
       values: normalized.map((n) => ({ type: "euint64", value: n.micro })),
@@ -520,7 +520,7 @@ export async function executeLiveBatchPayrollOnChain97(params: {
     });
     return result;
   } finally {
-    sdk.terminate();
+    sdk?.terminate?.();
     txMutexBusy = false;
   }
 }
@@ -551,13 +551,12 @@ export async function executeLiveComplianceDisclosureOnChain97(params: {
       : "0xA0D1700000000000000000000000000000000001";
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const wallet = new ethers.Wallet(pk, provider);
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
-
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const wallet = new ethers.Wallet(pk, provider);
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
     const receiptBefore = await vault.getReceipt(receiptId);
     const tx = await vault.grantAuditorReceiptAccess(receiptId, auditorAddress);
     const rcpt = await tx.wait(1);
@@ -628,23 +627,23 @@ export async function executeLiveConfidentialTransferOnChain97(params: {
   const micro = BigInt(Math.round(cappedUsdt * 1e6));
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const wallet = new ethers.Wallet(pk, provider);
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
-  const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
-  const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [bscChain],
-      signer: wallet,
-      relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
-      storage: new MemoryStorage(),
-    })
-  );
-
+  let sdk: any;
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const wallet = new ethers.Wallet(pk, provider);
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
+    const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
+    const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
+    sdk = new ZamaSDK(
+      createConfig({
+        chains: [bscChain],
+        signer: wallet,
+        relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
+        storage: new MemoryStorage(),
+      })
+    );
     await sdk.signer.refreshWalletAccount();
     const enc = await sdk.encrypt({
       values: [{ type: "euint64", value: micro }],
@@ -684,7 +683,7 @@ export async function executeLiveConfidentialTransferOnChain97(params: {
     });
     return result;
   } finally {
-    sdk.terminate();
+    sdk?.terminate?.();
     txMutexBusy = false;
   }
 }
@@ -716,23 +715,23 @@ export async function executeLiveSealedAuctionOnChain97(params: {
   const durationSec = Math.max(0, Math.min(Number(params.biddingDurationSec ?? 0), 86400));
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const wallet = new ethers.Wallet(pk, provider);
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
-  const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
-  const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [bscChain],
-      signer: wallet,
-      relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
-      storage: new MemoryStorage(),
-    })
-  );
-
+  let sdk: any;
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const wallet = new ethers.Wallet(pk, provider);
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
+    const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
+    const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
+    sdk = new ZamaSDK(
+      createConfig({
+        chains: [bscChain],
+        signer: wallet,
+        relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
+        storage: new MemoryStorage(),
+      })
+    );
     // 1. Create sealed auction on Chain 97
     const createTx = await vault.createSealedAuction(itemLabel, durationSec);
     const createRcpt = await createTx.wait(1);
@@ -807,7 +806,7 @@ export async function executeLiveSealedAuctionOnChain97(params: {
     });
     return result;
   } finally {
-    sdk.terminate();
+    sdk?.terminate?.();
     txMutexBusy = false;
   }
 }
@@ -841,25 +840,25 @@ export async function executeLiveX402SettlementOnChain97(params: {
       : "0x102C98eB6a1B51B4977C3A8219644A44Ff4C6Abc";
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const ownerWallet = new ethers.Wallet(pk, provider);
-  const ephemeralAgent = ethers.Wallet.createRandom();
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, ownerWallet);
-
-  const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
-  const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [bscChain],
-      signer: ownerWallet,
-      relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
-      storage: new MemoryStorage(),
-    })
-  );
-
+  let sdk: any;
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const ownerWallet = new ethers.Wallet(pk, provider);
+    const ephemeralAgent = ethers.Wallet.createRandom();
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, ownerWallet);
+
+    const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
+    const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
+    sdk = new ZamaSDK(
+      createConfig({
+        chains: [bscChain],
+        signer: ownerWallet,
+        relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
+        storage: new MemoryStorage(),
+      })
+    );
     await sdk.signer.refreshWalletAccount();
 
     // 1. Encrypt & configure ephemeral agent FHE policy on Chain 97
@@ -983,7 +982,7 @@ export async function executeLiveX402SettlementOnChain97(params: {
     });
     return result;
   } finally {
-    sdk.terminate();
+    sdk?.terminate?.();
     txMutexBusy = false;
   }
 }
@@ -1173,23 +1172,23 @@ export async function executeLivePhantomChaffOnChain97(params?: {
   const realMicro = BigInt(Math.round(realUsdt * 1e6));
 
   txMutexBusy = true;
-  const start = Date.now();
-  const vaultAddress = loadLiveVaultAddress();
-  const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
-  const wallet = new ethers.Wallet(pk, provider);
-  const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
-  const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
-  const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [bscChain],
-      signer: wallet,
-      relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
-      storage: new MemoryStorage(),
-    })
-  );
-
+  let sdk: any;
   try {
+    const start = Date.now();
+    const vaultAddress = loadLiveVaultAddress();
+    const provider = new ethers.JsonRpcProvider(BSC_TESTNET_RPC, 97, { staticNetwork: true });
+    const wallet = new ethers.Wallet(pk, provider);
+    const vault = new ethers.Contract(vaultAddress, NULLCAP_VAULT_ABI, wallet);
+    const { ZamaSDK, MemoryStorage, createConfig, node, bscTestnet } = await loadZamaModules();
+    const bscChain = { ...bscTestnet, network: BSC_TESTNET_RPC };
+    sdk = new ZamaSDK(
+      createConfig({
+        chains: [bscChain],
+        signer: wallet,
+        relayers: { [bscChain.id]: node({ timeout: 120_000 }) },
+        storage: new MemoryStorage(),
+      })
+    );
     await sdk.signer.refreshWalletAccount();
 
     // 1. Encrypt & broadcast FHE enc(0.00 cUSDT) Decoy TX
@@ -1259,7 +1258,7 @@ export async function executeLivePhantomChaffOnChain97(params?: {
     });
     return result;
   } finally {
-    sdk.terminate();
+    sdk?.terminate?.();
     txMutexBusy = false;
   }
 }

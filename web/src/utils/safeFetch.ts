@@ -123,13 +123,15 @@ export function runClientSideAntiDrainFallback(
     }
     return {
       detectedType: 'transaction',
-      safe: true,
-      riskLevel: 'SAFE',
-      headline: 'TYPED-DATA SIGNATURE VERIFIED CLEAN (CLIENT GUARD)',
+      safe: false,
+      riskLevel: 'INFO',
+      headline: 'OFFLINE PREVIEW — CONNECT BACKEND TO VERIFY TYPED DATA',
       plainSummary:
-        'No Seaport $0, Permit2 unlimited sweep, or Blur BulkOrder signatures detected in this JSON payload.',
-      detectedVectors: [],
-      reasons: ['Client-side signature analyzer found 0 drainer patterns.'],
+        'Unknown typed-data JSON payload cannot be fully verified offline. Connect the live NullCap backend for full 16-vector EIP-712 inspection before signing.',
+      detectedVectors: ['OFFLINE_UNVERIFIED_TYPED_DATA'],
+      reasons: [
+        'Static offline fallback only matches known Seaport $0 patterns and refuses to blindly mark unknown EIP-712 signatures as SAFE.',
+      ],
     };
   }
 

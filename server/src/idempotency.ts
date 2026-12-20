@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextFunction, Request, Response } from "express";
+import { getClientIp } from "./securityMiddleware";
 
 interface CachedIdempotentResponse {
   status: number;
@@ -72,7 +73,13 @@ export function createIdempotencyMiddleware(ttlMs = 10 * 60_000) {
     }
 
     prune();
-    const scopedKey = `${req.method}:${req.path}:${rawKey}`;
+    const callerScope =
+      (req as any).siweUser?.sessionId ||
+      (req as any).siweUser?.address ||
+      (req as any).siweSession?.sessionId ||
+      (req as any).siweSession?.address ||
+      getClientIp(req);
+    const scopedKey = `${callerScope}:${req.method}:${req.path}:${rawKey}`;
 
     if (inFlight.has(scopedKey)) {
       res.status(409).json({
@@ -94,7 +101,7 @@ export function createIdempotencyMiddleware(ttlMs = 10 * 60_000) {
     res.json = ((payload: any) => {
       inFlight.delete(scopedKey);
       const code = typeof res.statusCode === "number" ? res.statusCode : 200;
-      if (code < 500) {
+      if (code >= 200 && code < 400) {
         completed.set(scopedKey, {
           status: code,
           body: payload,

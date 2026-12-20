@@ -101,6 +101,21 @@ export async function runSmartAntiDrainCheck(params: {
       };
     }
 
+    if (snapshot.status === "ERROR") {
+      return {
+        ok: true,
+        detectedType: "wallet",
+        safe: false,
+        riskLevel: "ERROR",
+        headline: "RPC SCAN INCOMPLETE — CANNOT VERIFY SAFETY",
+        plainSummary: snapshot.summary,
+        detectedVectors: ["RPC_SCAN_ERROR"],
+        reasons: [snapshot.scanError || "On-chain eth_getCode scan failed — refusing to report CLEAN."],
+        bscScanUrl,
+        rescueSnapshot: snapshot,
+      };
+    }
+
     if (intel.isVerifiedProtocol) {
       return {
         ok: true,
@@ -493,10 +508,10 @@ export function mountSecurityRoutes(
     }
   });
 
-  app.post("/api/security/rescue/revoke", (req: Request, res: Response) => {
+  app.post("/api/security/rescue/revoke", async (req: Request, res: Response) => {
     try {
       const { address, network, threatIds, revokeAll, txHash } = req.body || {};
-      const snapshot = revokeWalletThreats({
+      const snapshot = await revokeWalletThreats({
         address: String(address || vault.ownerAddress),
         network: network === "bsc-mainnet" ? "bsc-mainnet" : "bsc-testnet",
         threatIds: Array.isArray(threatIds) ? threatIds.map(String) : undefined,
@@ -543,8 +558,9 @@ export function mountSecurityRoutes(
   // Unified 1-Box Smart Anti-Drain Endpoint (auto-detects Website URL, 0x Wallet/Contract, Calldata/TypedData JSON, or Prompt)
   app.post("/api/security/smart-check", async (req: Request, res: Response) => {
     try {
+      const rawInput = String(req.body?.input || req.body?.query || req.body?.url || req.body?.address || "").trim();
       const result = await runSmartAntiDrainCheck({
-        input: String(req.body?.input || req.body?.query || req.body?.url || req.body?.address || ""),
+        input: rawInput,
         network: req.body?.network === "bsc-mainnet" ? "bsc-mainnet" : "bsc-testnet",
         simulateDrained: Boolean(req.body?.simulateDrained),
         ownerAddress: req.body?.ownerAddress ? String(req.body.ownerAddress) : vault.ownerAddress,
@@ -556,9 +572,7 @@ export function mountSecurityRoutes(
         endpoint: "/api/security/smart-check",
         verdict: `${result.detectedType.toUpperCase()}: ${result.headline}`,
         vectors: result.detectedVectors,
-        targetAddress: /^0x[0-9a-fA-F]{40}$/.test(String(req.body?.input || "").trim())
-          ? String(req.body?.input || "").trim()
-          : undefined,
+        targetAddress: /^0x[0-9a-fA-F]{40}$/.test(rawInput) ? rawInput : undefined,
       });
 
       if (!result.safe) {

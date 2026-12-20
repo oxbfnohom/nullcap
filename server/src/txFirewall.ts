@@ -200,7 +200,7 @@ export function evaluatePreSignGuard(input: TxFirewallInput): TxFirewallVerdict 
         Boolean(
           input.allowedMerchants?.some((m) => m.toLowerCase() === spender.toLowerCase())
         );
-      if (approveAmount >= 1_000_000_000_000_000n) {
+      if (approveAmount >= 1n << 255n) {
         pushBlock("UNLIMITED_APPROVE", "Unlimited ERC-20 allowance drain trap blocked pre-sign");
       }
       if (
@@ -241,8 +241,8 @@ export function evaluatePreSignGuard(input: TxFirewallInput): TxFirewallVerdict 
     const hasEmbeddedApproveMax = /095ea7b3[0-9a-f]{56,}f{16}/i.test(calldata);
     const hasEmbeddedNftAll = /a22cb465[0-9a-f]{56,}0{63}1/i.test(calldata);
     const hasEmbedded7702 = calldata.slice(10).includes("ef0100");
-    const hasEmbeddedPermit = calldata.slice(10).includes("d505accf");
-    if (hasEmbeddedApproveMax || hasEmbeddedNftAll || hasEmbedded7702 || hasEmbeddedPermit) {
+    const hasEmbeddedPermitMax = /d505accf[0-9a-f]{128}[0-9a-f]{56,}f{8}/i.test(calldata);
+    if (hasEmbeddedApproveMax || hasEmbeddedNftAll || hasEmbedded7702 || hasEmbeddedPermitMax) {
       pushBlock(
         "MULTICALL_HIDDEN_DRAIN",
         "Hidden approve/setApprovalForAll/permit drain detected inside multicall payload"
@@ -293,15 +293,16 @@ export function evaluatePreSignGuard(input: TxFirewallInput): TxFirewallVerdict 
     /^(permit|permitsingle|permitbatch|permittransferfrom|permitbatchtransferfrom|permitwitnesstransferfrom|permitbatchwitnesstransferfrom)$/i.test(
       primaryType
     );
+  const isEip2612PermitCalldata = calldata.startsWith("0xd505accf");
   const isDaiPermitCalldata = calldata.startsWith("0x8fcbaf0c");
-  if (calldata.startsWith("0xd505accf") || isDaiPermitCalldata || isPermit2) {
+  if (isEip2612PermitCalldata || isDaiPermitCalldata || isPermit2) {
     decodedAction = isDaiPermitCalldata
-      ? "Legacy DAI permit(holder, spender, allowed=true)"
+      ? "Legacy DAI permit(holder, spender, nonce, expiry, allowed)"
       : isPermit2
         ? `EIP-712 Permit2 (${primaryType})`
         : "EIP-2612 Gasless permit(owner, spender, value)";
     const msg = input.typedData?.message || {};
-    const spender = String(msg.spender || msg.details?.spender || "");
+    let spender = String(msg.spender || msg.details?.spender || "");
     const permitAmounts: bigint[] = [];
     if (msg.value !== undefined) permitAmounts.push(toBigIntSafe(msg.value));
     if (msg.details && !Array.isArray(msg.details) && msg.details.amount !== undefined) {
@@ -316,14 +317,39 @@ export function evaluatePreSignGuard(input: TxFirewallInput): TxFirewallVerdict 
     if (Array.isArray(msg.permitted)) {
       for (const p of msg.permitted) permitAmounts.push(toBigIntSafe(p?.amount));
     }
+    // Decode EIP-2612 permit(owner, spender, value, deadline, v, r, s) calldata
+    if (isEip2612PermitCalldata && calldata.length >= 202) {
+      if (!spender) {
+        spender = "0x" + calldata.slice(98, 138);
+      }
+      permitAmounts.push(BigInt("0x" + calldata.slice(138, 202)));
+    }
+    // Decode Legacy DAI permit(holder, spender, nonce, expiry, allowed, v, r, s) calldata
+    let daiAllowedFromCalldata = false;
+    if (isDaiPermitCalldata) {
+      if (calldata.length >= 138 && !spender) {
+        spender = "0x" + calldata.slice(98, 138);
+      }
+      if (calldata.length >= 330) {
+        daiAllowedFromCalldata = BigInt("0x" + calldata.slice(266, 330)) !== 0n;
+      } else if (calldata.length < 330) {
+        // Truncated/bare DAI permit calldata defaults to cautious true
+        daiAllowedFromCalldata = true;
+      }
+    }
     const maxPermitAmount = permitAmounts.reduce((a, b) => (b > a ? b : a), 0n);
-    const isDaiInfiniteAllowed = msg.allowed === true || isDaiPermitCalldata;
+    const isDaiInfiniteAllowed = msg.allowed === true || daiAllowedFromCalldata;
     const isBatchOrWitness = /batch|witness/i.test(primaryType);
+    const isUnlimitedUint160 = maxPermitAmount >= (1n << 159n);
+    const isUnlimitedUint256 = maxPermitAmount >= (1n << 255n);
+    const isPermit2SingleOrTransfer =
+      /^(permitsingle|permitbatch|permittransferfrom|permitbatchtransferfrom|permitwitnesstransferfrom|permitbatchwitnesstransferfrom)$/i.test(
+        primaryType
+      );
     const unlimitedPermit =
-      calldata.startsWith("0xd505accf") ||
       isDaiInfiniteAllowed ||
-      maxPermitAmount >= 1_000_000_000_000_000n ||
-      maxPermitAmount >= (1n << 159n);
+      isUnlimitedUint256 ||
+      (isPermit2SingleOrTransfer && isUnlimitedUint160);
 
     const spenderTrusted =
       Boolean(spender) &&

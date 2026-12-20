@@ -45,7 +45,8 @@ export interface WalletRescueSnapshot {
   network: 'bsc-mainnet' | 'bsc-testnet';
   chainId: number;
   simulated: boolean;
-  status: 'CLEAN' | 'INFECTED';
+  status: 'CLEAN' | 'INFECTED' | 'ERROR';
+  scanError?: string;
   bytecode: string;
   bscScanUrl: string;
   summary: string;

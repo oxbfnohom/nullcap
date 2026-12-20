@@ -18,8 +18,8 @@ export function mountStealthRoutes(
   app: Express,
   deps: {
     vault: NullCapVaultEngine;
-    optionalAdminKeyGuard?: RequestHandler;
-    liveChain97Limiter?: RequestHandler;
+    optionalAdminKeyGuard: RequestHandler;
+    liveChain97Limiter: RequestHandler;
   }
 ) {
   const { vault, optionalAdminKeyGuard, liveChain97Limiter } = deps;
@@ -244,11 +244,11 @@ export function mountStealthRoutes(
   });
 
   // 5. LIVE BSC Testnet (Chain 97) Phantom Chaff Pair Broadcast (Real enc(0) Decoy vs Real Spend)
-  const liveGuards: RequestHandler[] = [];
-  if (optionalAdminKeyGuard) liveGuards.push(optionalAdminKeyGuard);
-  if (liveChain97Limiter) liveGuards.push(liveChain97Limiter);
-
-  app.post("/api/zama/live-execute/phantom-chaff", ...liveGuards, async (req: Request, res: Response) => {
+  app.post(
+    "/api/zama/live-execute/phantom-chaff",
+    optionalAdminKeyGuard,
+    liveChain97Limiter,
+    async (req: Request, res: Response) => {
     try {
       const out = await executeLivePhantomChaffOnChain97({
         realAmountUsdt: req.body?.realAmountUsdt !== undefined ? Number(req.body.realAmountUsdt) : 0.5,

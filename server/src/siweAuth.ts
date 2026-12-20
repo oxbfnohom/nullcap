@@ -127,8 +127,41 @@ export class SiweAuthService {
       throw new Error("SIWE challenge expired — request a fresh nonce");
     }
 
-    if (!message.includes(pending.address)) {
+    // Strict EIP-4361 field parsing & exact matching against server-issued challenge
+    const lines = message.replace(/\r\n/g, "\n").split("\n");
+    const headerSuffix = " wants you to sign in with your Ethereum account:";
+    const msgDomain = lines[0]?.endsWith(headerSuffix)
+      ? lines[0].slice(0, -headerSuffix.length).trim()
+      : "";
+    const msgAddress = (lines[1] || "").trim();
+    const field = (label: string): string => {
+      const prefix = `${label}:`;
+      const found = lines.find((l) => l.startsWith(prefix));
+      return found ? found.slice(prefix.length).trim() : "";
+    };
+    const msgUri = field("URI");
+    const msgVersion = field("Version");
+    const msgChainId = Number(field("Chain ID"));
+    const msgIssuedAt = field("Issued At");
+    const msgExpiration = field("Expiration Time");
+
+    if (msgDomain !== pending.domain) {
+      throw new Error(`SIWE domain mismatch: got "${msgDomain}", expected "${pending.domain}"`);
+    }
+    if (msgAddress.toLowerCase() !== pending.address.toLowerCase()) {
       throw new Error("SIWE message address does not match issued challenge");
+    }
+    if (msgUri !== pending.uri) {
+      throw new Error(`SIWE URI mismatch: got "${msgUri}", expected "${pending.uri}"`);
+    }
+    if (msgVersion !== "1") {
+      throw new Error(`SIWE unsupported version: expected "1", got "${msgVersion}"`);
+    }
+    if (msgChainId !== pending.chainId) {
+      throw new Error(`SIWE chainId mismatch: got ${msgChainId}, expected ${pending.chainId}`);
+    }
+    if (msgIssuedAt !== pending.issuedAt || msgExpiration !== pending.expirationTime) {
+      throw new Error("SIWE timestamp fields do not match issued challenge");
     }
 
     let recovered: string;

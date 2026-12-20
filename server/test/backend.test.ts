@@ -12,9 +12,11 @@ import { NullCapVaultEngine, CUSDT_DECIMALS } from "../src/vaultEngine";
 import { ConfidentialFinanceStore } from "../src/confidentialFinance";
 import {
   createRateLimiter,
+  getClientIp,
   optionalAdminKeyGuard,
   securityHeadersMiddleware,
 } from "../src/securityMiddleware";
+import { revokeWalletThreats } from "../src/walletRescue";
 import {
   InFlightLockManager,
   createIdempotencyMiddleware,
@@ -395,7 +397,9 @@ test("Vault Engine enforces EIP-712 replay protection & branchless FHE $50 promp
     /NonceAlreadyUsed/
   );
 
-  // 3. $50 prompt injection attack settles 0n branchlessly
+  // 3. Mismatched resourceHash MUST be rejected (prevents cross-endpoint signature replay)
+  const rogueResource = "/api/x402/rogue-prompt-injection";
+  const rogueResourceHash = ethers.id(rogueResource);
   const nonce2 = ethers.hexlify(ethers.randomBytes(32));
   const sig2 = await agentWallet.signTypedData(
     {
@@ -417,17 +421,35 @@ test("Vault Engine enforces EIP-712 replay protection & branchless FHE $50 promp
     {
       agent: card.agent,
       merchant: vault.merchantAddress,
-      resourceHash,
+      resourceHash: rogueResourceHash,
       nonce: nonce2,
       deadline: BigInt(deadline),
       amountHandle,
     }
   );
+  assert.throws(
+    () =>
+      vault.settleX402({
+        mode: "nullcap",
+        resource: rogueResource,
+        resourceHash,
+        agent: card.agent,
+        merchant: vault.merchantAddress,
+        nonce: nonce2,
+        deadline,
+        requestedAmount: 50n * CUSDT_DECIMALS,
+        amountHandle,
+        signature: sig2,
+        mixnetEvidence: mockMixnet,
+        observedHeaders: {},
+      }),
+    /ResourceHashMismatch/
+  );
   const balMid = vault.ownerBalance;
   const blocked = vault.settleX402({
     mode: "nullcap",
-    resource: "/api/x402/rogue-prompt-injection",
-    resourceHash,
+    resource: rogueResource,
+    resourceHash: rogueResourceHash,
     agent: card.agent,
     merchant: vault.merchantAddress,
     nonce: nonce2,
@@ -1146,7 +1168,8 @@ test("Official @anomaorg/anoma-app-sdk generates 135B CRC32 PayAddress & real Ru
   assert.match(cmp.armProof.resourceCommitment, /^0x[0-9a-f]{64}$/);
   assert.match(cmp.armProof.resourceNullifier, /^0x[0-9a-f]{64}$/);
   assert.equal(cmp.publicBscScanView.exposedFields, 5);
-  assert.equal(cmp.anomaShieldedView.exposedFields, 0);
+  // Honest Nym reporting: 0 when live Nym tunnel is ready, 1 (RPC IP) while offline/warming
+  assert.ok(cmp.anomaShieldedView.exposedFields === 0 || cmp.anomaShieldedView.exposedFields === 1);
 });
 
 test("Live Ecosystem Probe verifies Zama Chain 97 WrappersRegistry/cUSDCMock/ACL & AnomaPay BSC ProtocolAdapter", async () => {
@@ -1405,4 +1428,208 @@ test("Unified 1-Box Smart Anti-Drain auto-detects domains, wallets, drainer addr
   assert.equal(dutchJson.detectedType, "transaction");
   assert.equal(dutchJson.safe, false);
   assert.ok(dutchJson.detectedVectors.includes("SEAPORT_DUTCH_AUCTION_TRAP"));
+});
+
+test("Security Audit Regression Suite — Zero False-Positive 18-decimal approvals, trusted attestor, fail-closed auth, rescue, SIWE, IP, idempotency & persistence", async () => {
+  // HIGH #1: Normal 18-decimal approve (1e18 / 5e18), PermitSingle(1e18), and small EIP-2612 permit MUST be ALLOWED
+  const approve1 = evaluatePreSignGuard({
+    userIntent: "approve 1 USDT for swap",
+    targetAddress: MOCK_USDT,
+    merchantAllowlistEnabled: false,
+    calldata: ERC20_IFACE.encodeFunctionData("approve", [PANCAKESWAP_V3_ROUTER, 10n ** 18n]),
+  });
+  assert.equal(approve1.allowed, true, `approve(1e18) falsely blocked: ${approve1.blockedReasons.join("; ")}`);
+
+  const approve5 = evaluatePreSignGuard({
+    userIntent: "approve 5 USDT for swap",
+    targetAddress: MOCK_USDT,
+    merchantAllowlistEnabled: false,
+    calldata: ERC20_IFACE.encodeFunctionData("approve", [PANCAKESWAP_V3_ROUTER, 5n * 10n ** 18n]),
+  });
+  assert.equal(approve5.allowed, true, `approve(5e18) falsely blocked: ${approve5.blockedReasons.join("; ")}`);
+
+  const approveMax = evaluatePreSignGuard({
+    userIntent: "approve swap",
+    targetAddress: MOCK_USDT,
+    merchantAllowlistEnabled: false,
+    calldata: ERC20_IFACE.encodeFunctionData("approve", [PANCAKESWAP_V3_ROUTER, ethers.MaxUint256]),
+  });
+  assert.equal(approveMax.allowed, false);
+  assert.ok(approveMax.detectedVectors.includes("UNLIMITED_APPROVE"));
+
+  const permitSingleOk = evaluatePreSignGuard({
+    userIntent: "permit swap on router",
+    targetAddress: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+    merchantAllowlistEnabled: false,
+    typedData: {
+      primaryType: "PermitSingle",
+      message: { details: { spender: PANCAKESWAP_V3_ROUTER, amount: (10n ** 18n).toString() } },
+    },
+  });
+  assert.equal(permitSingleOk.allowed, true);
+
+  const eip2612Iface = new ethers.Interface([
+    "function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s)",
+  ]);
+  const owner = ethers.Wallet.createRandom().address;
+  const smallPermitCall = eip2612Iface.encodeFunctionData("permit", [
+    owner,
+    PANCAKESWAP_V3_ROUTER,
+    1_000_000n,
+    Math.floor(Date.now() / 1000) + 3600,
+    27,
+    "0x" + "11".repeat(32),
+    "0x" + "22".repeat(32),
+  ]);
+  const smallPermitVerdict = evaluatePreSignGuard({
+    userIntent: "permit 1 USDT",
+    targetAddress: MOCK_USDT,
+    merchantAllowlistEnabled: false,
+    calldata: smallPermitCall,
+  });
+  assert.equal(smallPermitVerdict.allowed, true);
+
+  // HIGH #2: Forged self-signed solvency attestation MUST be rejected
+  const engine = new NullCapStealthEngine();
+  const vault = new NullCapVaultEngine();
+  const attacker = ethers.Wallet.createRandom();
+  const legitAtt = await engine.issueBlindSolvencyAttestation({ vault, thresholdCUSDT: 1 });
+  const forgedMsg = { ...legitAtt.eip712Message, isSolvent: true, reputationScore: 999 };
+  const forgedSig = await attacker.signTypedData(
+    legitAtt.eip712Domain,
+    {
+      BlindSolvencyAttestation: [
+        { name: "attestationId", type: "bytes32" },
+        { name: "agent", type: "address" },
+        { name: "thresholdMicro", type: "uint256" },
+        { name: "isSolvent", type: "bool" },
+        { name: "reputationScore", type: "uint256" },
+        { name: "issuedAt", type: "uint256" },
+        { name: "expiresAt", type: "uint256" },
+        { name: "balanceHandle", type: "bytes32" },
+      ],
+    },
+    {
+      ...forgedMsg,
+      thresholdMicro: BigInt(forgedMsg.thresholdMicro),
+      reputationScore: BigInt(forgedMsg.reputationScore),
+      issuedAt: BigInt(forgedMsg.issuedAt),
+      expiresAt: BigInt(forgedMsg.expiresAt),
+    }
+  );
+  const forgedCheck = engine.verifyBlindSolvencyAttestation({
+    ...legitAtt,
+    attestationSigner: attacker.address,
+    eip712Message: forgedMsg,
+    signature: forgedSig,
+  });
+  assert.equal(forgedCheck.cryptographicallyValid, false);
+
+  // HIGH #3: optionalAdminKeyGuard fails CLOSED in NODE_ENV=production when key is unset
+  const prevEnv = process.env.NODE_ENV;
+  const prevKey = process.env.NULLCAP_ADMIN_API_KEY;
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.NULLCAP_ADMIN_API_KEY;
+    const mock = makeMockRes();
+    let passed = false;
+    optionalAdminKeyGuard({ header: () => undefined } as any, mock.res, () => {
+      passed = true;
+    });
+    assert.equal(passed, false);
+    assert.equal(mock.getStatus(), 401);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    if (prevKey !== undefined) process.env.NULLCAP_ADMIN_API_KEY = prevKey;
+    else delete process.env.NULLCAP_ADMIN_API_KEY;
+  }
+
+  // HIGH #4: revokeWalletThreats rejects unknown session instead of returning fake CLEAN
+  await assert.rejects(
+    () =>
+      revokeWalletThreats({
+        address: ethers.Wallet.createRandom().address,
+        network: "bsc-testnet",
+        revokeAll: true,
+      }),
+    /No active wallet rescue scan session/
+  );
+
+  // MEDIUM #6: executeBatchPayroll rejects invalid recipient address & frozen card
+  const fin = new ConfidentialFinanceStore();
+  assert.throws(
+    () => fin.executeBatchPayroll(vault, [{ label: "bad", address: "not-an-address", amountCUSDT: 1 }]),
+    /Invalid recipient EVM address/
+  );
+  vault.toggleFreezeCard(vault.activeCardId);
+  assert.throws(
+    () => fin.executeBatchPayroll(vault, [{ label: "alice", amountCUSDT: 1 }]),
+    /PolicyInactive/
+  );
+  vault.toggleFreezeCard(vault.activeCardId);
+
+  // MEDIUM #7: SIWE rejects tampered domain even when signed with the right wallet
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "nullcap-sec-audit-"));
+  const store = new NullCapPersistence(tmpDir);
+  const siwe = new SiweAuthService(store);
+  const userWallet = ethers.Wallet.createRandom();
+  const challenge = siwe.issueChallenge({
+    address: userWallet.address,
+    chainId: 97,
+    domain: "nullcap.local",
+    uri: "http://localhost:5173",
+  });
+  const evilMsg = challenge.message.replace("nullcap.local", "evil.example");
+  const evilSig = await userWallet.signMessage(evilMsg);
+  assert.throws(
+    () => siwe.verifyAndCreateSession({ message: evilMsg, signature: evilSig }),
+    /SIWE domain mismatch/
+  );
+
+  // MEDIUM #8: getClientIp ignores spoofable X-Forwarded-For directly
+  assert.equal(
+    getClientIp({ ip: "203.0.113.10", headers: { "x-forwarded-for": "1.2.3.4" } } as any),
+    "203.0.113.10"
+  );
+
+  // MEDIUM #10: idempotency isolates caller IPs and skips caching 4xx responses
+  const idem = createIdempotencyMiddleware(60_000);
+  const reqA = { method: "POST", path: "/api/test", ip: "10.0.0.1", headers: {}, header: (k: string) => (k === "idempotency-key" ? "k-1" : undefined) } as any;
+  const reqB = { method: "POST", path: "/api/test", ip: "10.0.0.2", headers: {}, header: (k: string) => (k === "idempotency-key" ? "k-1" : undefined) } as any;
+  const resA = makeMockRes();
+  resA.res.on = () => {};
+  idem(reqA, resA.res, () => {
+    resA.res.status(400).json({ error: "bad" });
+  });
+  // Retry same IP after 400 -> NOT cached!
+  const resA2 = makeMockRes();
+  resA2.res.on = () => {};
+  let reRanA = false;
+  idem(reqA, resA2.res, () => {
+    reRanA = true;
+    resA2.res.status(200).json({ ok: "A" });
+  });
+  assert.equal(reRanA, true);
+  // Different IP with same Idempotency-Key -> NOT collided!
+  const resB = makeMockRes();
+  resB.res.on = () => {};
+  let ranB = false;
+  idem(reqB, resB.res, () => {
+    ranB = true;
+    resB.res.status(200).json({ ok: "B" });
+  });
+  assert.equal(ranB, true);
+
+  // MEDIUM #11: persistence refuses to overwrite a corrupt JSON snapshot
+  const corruptDir = fs.mkdtempSync(path.join(os.tmpdir(), "nullcap-corrupt-"));
+  const corruptJsonPath = path.join(corruptDir, "nullcap-state.json");
+  fs.writeFileSync(corruptJsonPath, "{corrupt json!!!", "utf8");
+  const corruptStore = new NullCapPersistence(corruptDir);
+  const restored = corruptStore.bind(vault, fin);
+  assert.equal(restored, false);
+  assert.equal(corruptStore.flushNow(), false);
+  corruptStore.close();
+  store.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.rmSync(corruptDir, { recursive: true, force: true });
 });

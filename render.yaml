@@ -14,4 +14,9 @@ services:
         value: https://bsc-testnet-rpc.publicnode.com
       - key: BSC_MAINNET_RPC
         value: https://bsc-rpc.publicnode.com
+      - key: WEB_ORIGIN
+        value: https://nullcap-livid.vercel.app
+      # Production security: required to unlock live sponsor-gas Chain 97 & KMS demo-owner endpoints
+      - key: NULLCAP_ADMIN_API_KEY
+        generateValue: true
       # Optional: set DEPLOYER_PRIVATE_KEY in Render dashboard ONLY if enabling on-demand Chain 97 sponsor TXs

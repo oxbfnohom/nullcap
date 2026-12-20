@@ -180,14 +180,47 @@ export class NullCapStealthEngine {
     // Deduct ONLY the 1 real spend (unless Silent Duress Mirage Mode is active -> $0 real deducted!)
     const inMirage = this.duress.active;
     if (!inMirage) {
+      const policy = params.vault.activePolicy;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!policy.active) {
+        throw new Error("PolicyInactive: Virtual card is frozen — unfreeze it before running Phantom Chaff");
+      }
+      if (nowSec > policy.expiresAt) {
+        throw new Error("PolicyExpired: Virtual card expired — create or renew a card first");
+      }
+      if (realRaw > policy.maxPerCall) {
+        throw new Error(
+          `PolicyViolation: Phantom Chaff real amount (${formatCUSDT(realRaw)}) exceeds maxPerCall (${formatCUSDT(policy.maxPerCall)})`
+        );
+      }
+      const remainingBudget = policy.budgetCap > policy.spent ? policy.budgetCap - policy.spent : 0n;
+      if (realRaw > remainingBudget) {
+        throw new Error(
+          `PolicyViolation: Phantom Chaff real amount (${formatCUSDT(realRaw)}) exceeds remaining card budget (${formatCUSDT(remainingBudget)})`
+        );
+      }
+      if (
+        policy.windowLimit > 0n &&
+        nowSec < policy.windowStart + policy.windowDurationSec &&
+        policy.windowSpent + realRaw > policy.windowLimit
+      ) {
+        throw new Error(
+          `PolicyViolation: Phantom Chaff real amount (${formatCUSDT(realRaw)}) exceeds rolling window velocity cap`
+        );
+      }
       if (realRaw > params.vault.ownerBalance) {
         throw new Error("Insufficient encrypted vault balance for Phantom Chaff real transaction");
       }
       params.vault.ownerBalance -= realRaw;
       params.vault.merchantBalance += realRaw;
-      params.vault.activePolicy.spent += realRaw;
-      params.vault.activePolicy.approvedCalls += 1;
-      params.vault.activePolicy.totalAttempts += 1;
+      policy.spent += realRaw;
+      policy.windowSpent =
+        nowSec < policy.windowStart + policy.windowDurationSec ? policy.windowSpent + realRaw : realRaw;
+      if (nowSec >= policy.windowStart + policy.windowDurationSec) {
+        policy.windowStart = nowSec;
+      }
+      policy.approvedCalls += 1;
+      policy.totalAttempts += 1;
     } else {
       this.recordMirageInterception(realRaw, `mirage-chaff-${Date.now().toString(36)}`);
     }
@@ -418,15 +451,15 @@ export class NullCapStealthEngine {
         },
         attestation.signature
       );
-      const matchesSigner =
-        recovered.toLowerCase() === String(attestation.attestationSigner || "").toLowerCase();
+      const trustedSigner = this.attestorWallet.address;
+      const matchesSigner = recovered.toLowerCase() === trustedSigner.toLowerCase();
       const notExpired = Math.floor(Date.now() / 1000) <= Number(msg.expiresAt);
       const cryptographicallyValid = matchesSigner && notExpired;
 
       return {
         cryptographicallyValid,
         recoveredSigner: ethers.getAddress(recovered),
-        expectedSigner: attestation.attestationSigner,
+        expectedSigner: trustedSigner,
         notExpired,
         isSolvent: Boolean(msg.isSolvent),
         exactBalanceHidden: true,
@@ -434,13 +467,15 @@ export class NullCapStealthEngine {
           ? msg.isSolvent
             ? `VERIFIED: Agent ${attestation.agentLabel} holds >= ${attestation.thresholdPlain} (${attestation.reputationTier}) — exact balance remains 100% encrypted.`
             : `VERIFIED: Agent ${attestation.agentLabel} does NOT meet ${attestation.thresholdPlain} threshold — exact balance remains 100% encrypted.`
-          : "INVALID: Signature mismatch or attestation expired.",
+          : matchesSigner
+            ? "INVALID: Attestation has expired."
+            : `INVALID: Untrusted attestation signer (${ethers.getAddress(recovered)} !== trusted NullCap attestor ${trustedSigner}).`,
       };
     } catch {
       return {
         cryptographicallyValid: false,
         recoveredSigner: null,
-        expectedSigner: attestation.attestationSigner,
+        expectedSigner: this.attestorWallet.address,
         notExpired: false,
         isSolvent: false,
         exactBalanceHidden: true,

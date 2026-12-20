@@ -327,16 +327,23 @@ export async function buildPublicVsAnomaShieldedComparison(input: {
       rpcClientIp: "Host IP exposed to public BSC RPC node",
       exposedFields: 5,
     },
-    anomaShieldedView: {
-      sender: `SHIELDED (Single-Spend ARM Nullifier ${resourceNullifier.slice(0, 14)}…)`,
-      recipient: `SHIELDED (135B CRC32 PayAddress ${payAddress.slice(0, 18)}…)`,
-      amount: `SHIELDED (ARM Commitment ${resourceCommitment.slice(0, 14)}… + Zama FHE euint64)`,
-      memoAndGraph: "Zero balance graph · unlinkable shielded UTXO resource note",
-      rpcClientIp: `SHIELDED via Nym 5-Hop Mixnet (${nymManager.nymExitIp || "Sphinx Exit IPR"})`,
-      exposedFields: 0,
-    },
+    anomaShieldedView: (() => {
+      const nymLive = nymManager.state === "ready" && Boolean(nymManager.nymExitIp);
+      return {
+        sender: `SHIELDED (Single-Spend ARM Nullifier ${resourceNullifier.slice(0, 14)}…)`,
+        recipient: `SHIELDED (135B CRC32 PayAddress ${payAddress.slice(0, 18)}…)`,
+        amount: `SHIELDED (ARM Commitment ${resourceCommitment.slice(0, 14)}… + Zama FHE euint64)`,
+        memoAndGraph: "Zero balance graph · unlinkable shielded UTXO resource note",
+        rpcClientIp: nymLive
+          ? `SHIELDED via Nym 5-Hop Mixnet (${nymManager.nymExitIp})`
+          : "Nym Mixnet NOT connected (tunnel offline/warming — direct RPC IP exposure possible)",
+        exposedFields: nymLive ? 0 : 1,
+      };
+    })(),
     privacyGainSummary:
-      `Reduced public metadata leakage from 5/5 exposed fields on BscScan down to 0/5 via real @anomaorg/anoma-app-sdk Rust-WASM ARM commitments + 135-byte CRC32 PayAddress + Nym 5-Hop Mixnet.`,
+      nymManager.state === "ready" && Boolean(nymManager.nymExitIp)
+        ? "Reduced public metadata leakage from 5/5 exposed fields on BscScan down to 0/5 via real @anomaorg/anoma-app-sdk Rust-WASM ARM commitments + 135-byte CRC32 PayAddress + Nym 5-Hop Mixnet."
+        : "Reduced on-chain metadata leakage from 5/5 down to 1/5 via real @anomaorg/anoma-app-sdk Rust-WASM ARM commitments + 135-byte CRC32 PayAddress (RPC IP shielding activates once Nym Mixnet tunnel is ready).",
   };
 }
 

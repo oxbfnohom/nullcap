@@ -187,13 +187,18 @@ export function mountFinanceRoutes(
     }
   });
 
-  app.post("/api/zama/user-decrypt/demo-owner", async (_req: Request, res: Response) => {
-    try {
-      res.json(await decryptLiveVaultOwnerBalance());
-    } catch (err: any) {
-      res.status(400).json({ error: err?.message || "Live Vault Owner KMS decryption failed" });
+  app.post(
+    "/api/zama/user-decrypt/demo-owner",
+    optionalAdminKeyGuard,
+    liveChain97Limiter,
+    async (_req: Request, res: Response) => {
+      try {
+        res.json(await decryptLiveVaultOwnerBalance());
+      } catch (err: any) {
+        res.status(400).json({ error: err?.message || "Live Vault Owner KMS decryption failed" });
+      }
     }
-  });
+  );
 
   app.post(
     "/api/zama/live-execute/payroll",
@@ -429,6 +434,7 @@ export function mountFinanceRoutes(
             ciphertextHandle: liveTx.ciphertextHandle,
           };
         }
+        const wasAlreadyPaid = existing?.status === "PAID";
         const settled = confidentialFinance.payInvoice({
           vault,
           invoiceId,
@@ -436,13 +442,15 @@ export function mountFinanceRoutes(
           nymExitIp: nym.nymExitIp,
           liveResult,
         });
-        eventBus.emit({
-          type: "invoice_paid",
-          severity: "success",
-          title: `Private Invoice Paid (${settled.amountPlain})`,
-          detail: `${settled.merchantLabel} paid privately${liveResult ? " LIVE on BSC Testnet 97" : ""}.`,
-          data: { invoiceId: settled.invoiceId, liveOnChain97: Boolean(liveResult) },
-        });
+        if (!wasAlreadyPaid) {
+          eventBus.emit({
+            type: "invoice_paid",
+            severity: "success",
+            title: `Private Invoice Paid (${settled.amountPlain})`,
+            detail: `${settled.merchantLabel} paid privately${liveResult ? " LIVE on BSC Testnet 97" : ""}.`,
+            data: { invoiceId: settled.invoiceId, liveOnChain97: Boolean(liveResult) },
+          });
+        }
         return settled;
       });
       if (paid && !res.headersSent) {

@@ -45,9 +45,41 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(requestCorrelationMiddleware);
 app.use(securityHeadersMiddleware);
+const allowedCorsOrigins = new Set<string>([
+  "https://nullcap-livid.vercel.app",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4020",
+  "http://127.0.0.1:4020",
+]);
+for (const raw of (process.env.WEB_ORIGIN || process.env.CORS_ORIGINS || "").split(",")) {
+  const trimmed = raw.trim().replace(/\/$/, "");
+  if (trimmed) allowedCorsOrigins.add(trimmed);
+}
+if (process.env.NULLCAP_PUBLIC_URL) {
+  try {
+    allowedCorsOrigins.add(new URL(process.env.NULLCAP_PUBLIC_URL.trim()).origin);
+  } catch {
+    // ignore invalid URL
+  }
+}
+
 app.use(
   cors({
-    origin: true,
+    origin: (origin, callback) => {
+      // Allow non-browser / server-to-server / MCP / curl requests without Origin
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      if (allowedCorsOrigins.has(origin.replace(/\/$/, ""))) {
+        callback(null, true);
+        return;
+      }
+      const corsErr: any = new Error(`CORS origin not allowed: ${origin}`);
+      corsErr.status = 403;
+      callback(corsErr);
+    },
     credentials: true,
     exposedHeaders: [
       "Mcp-Session-Id",
@@ -156,7 +188,14 @@ app.get("/api/metrics", (_req: Request, res: Response) => {
   });
 });
 
-app.get("/api/events", (req: Request, res: Response) => {
+const sseRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: Number(process.env.NULLCAP_SSE_RATE_LIMIT || 20),
+  keyPrefix: "sse",
+  message: "Too many SSE stream connections — please retry shortly.",
+});
+
+app.get("/api/events", sseRateLimiter, (req: Request, res: Response) => {
   eventBus.attachSseClient(req, res);
 });
 

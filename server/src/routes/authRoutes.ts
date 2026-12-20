@@ -1,6 +1,32 @@
 import { Express, Request, Response } from "express";
 import type { SiweAuthService } from "../siweAuth";
 
+function resolveAllowedSiweOrigins(req: Request): Set<string> {
+  const host = req.header("host") || "localhost:4020";
+  const proto = req.header("x-forwarded-proto") || req.protocol || "http";
+  const set = new Set<string>([
+    `${proto}://${host}`.toLowerCase(),
+    "https://nullcap-livid.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4020",
+    "http://127.0.0.1:4020",
+  ]);
+  const publicUrl = (process.env.NULLCAP_PUBLIC_URL || "").trim();
+  const webOrigins = (process.env.WEB_ORIGIN || process.env.CORS_ORIGINS || "").split(",");
+  for (const raw of [publicUrl, ...webOrigins]) {
+    const trimmed = raw.trim().replace(/\/$/, "");
+    if (trimmed) {
+      try {
+        set.add(new URL(trimmed).origin.toLowerCase());
+      } catch {
+        // ignore invalid env entry
+      }
+    }
+  }
+  return set;
+}
+
 export function mountAuthRoutes(app: Express, siweAuth: SiweAuthService) {
   app.post("/api/auth/siwe/nonce", (req: Request, res: Response) => {
     try {
@@ -8,8 +34,32 @@ export function mountAuthRoutes(app: Express, siweAuth: SiweAuthService) {
       const chainId = req.body?.chainId !== undefined ? Number(req.body.chainId) : 97;
       const host = req.header("host") || "localhost:4020";
       const proto = req.header("x-forwarded-proto") || req.protocol || "http";
-      const domain = String(req.body?.domain || host.split(":")[0]);
-      const uri = String(req.body?.uri || `${proto}://${host}`);
+      const defaultUri = `${proto}://${host}`;
+      const allowedOrigins = resolveAllowedSiweOrigins(req);
+      let uri = defaultUri;
+      if (req.body?.uri) {
+        try {
+          const parsed = new URL(String(req.body.uri));
+          if (!allowedOrigins.has(parsed.origin.toLowerCase())) {
+            res.status(400).json({ error: `SIWE URI origin not allowed: ${parsed.origin}` });
+            return;
+          }
+          uri = parsed.origin;
+        } catch {
+          res.status(400).json({ error: "Invalid SIWE URI format" });
+          return;
+        }
+      }
+      const allowedHosts = new Set(Array.from(allowedOrigins).map((o) => new URL(o).hostname.toLowerCase()));
+      let domain = host.split(":")[0];
+      if (req.body?.domain) {
+        const candidateDomain = String(req.body.domain).trim().toLowerCase();
+        if (!allowedHosts.has(candidateDomain)) {
+          res.status(400).json({ error: `SIWE domain not allowed: ${candidateDomain}` });
+          return;
+        }
+        domain = candidateDomain;
+      }
       const challenge = siweAuth.issueChallenge({ address, chainId, domain, uri });
       res.json({ ok: true, ...challenge });
     } catch (err: any) {

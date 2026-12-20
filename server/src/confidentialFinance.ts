@@ -129,9 +129,15 @@ export class ConfidentialFinanceStore {
       throw new Error("Batch payroll requires between 1 and 10 recipients");
     }
 
+    if (!vault.activePolicy.active) {
+      throw new Error("PolicyInactive: Virtual card is frozen — unfreeze it before running batch payroll.");
+    }
     const parsed = recipients.map((r, idx) => {
       const cleanAddr = String(r.address || "").trim();
-      const normalized = /^0x[0-9a-fA-F]{40}$/.test(cleanAddr)
+      if (cleanAddr && !/^0x[0-9a-fA-F]{40}$/.test(cleanAddr)) {
+        throw new Error(`Invalid recipient EVM address for ${r.label || `recipient-${idx + 1}`}: ${cleanAddr}`);
+      }
+      const normalized = cleanAddr
         ? ethers.getAddress(cleanAddr.toLowerCase())
         : ethers.Wallet.createRandom().address;
       const amtRaw = BigInt(Math.max(100_000, Math.round(Number(r.amountCUSDT || 0) * 1_000_000)));
@@ -143,10 +149,15 @@ export class ConfidentialFinanceStore {
     });
 
     const totalRaw = parsed.reduce((acc, item) => acc + item.amountRaw, 0n);
-    const canPayAll = totalRaw <= vault.ownerBalance;
+    const remainingBudget =
+      vault.activePolicy.budgetCap > vault.activePolicy.spent
+        ? vault.activePolicy.budgetCap - vault.activePolicy.spent
+        : 0n;
+    const canPayAll = totalRaw <= vault.ownerBalance && totalRaw <= remainingBudget;
 
     if (canPayAll) {
       vault.ownerBalance -= totalRaw;
+      vault.activePolicy.spent += totalRaw;
       vault.ownerBalanceHandle = makeHandle("owner-after-payroll");
     }
 

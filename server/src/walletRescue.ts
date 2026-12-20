@@ -24,7 +24,8 @@ export interface WalletRescueSnapshot {
   network: "bsc-mainnet" | "bsc-testnet";
   chainId: number;
   simulated: boolean;
-  status: "CLEAN" | "INFECTED";
+  status: "CLEAN" | "INFECTED" | "ERROR";
+  scanError?: string;
   bytecode: string;
   bscScanUrl: string;
   summary: string;
@@ -284,9 +285,11 @@ function normalizeAddress(raw: string): string {
 function recomputeSnapshot(snap: WalletRescueSnapshot): WalletRescueSnapshot {
   const revokedCount = snap.threats.filter((t) => t.revoked).length;
   const remainingThreats = snap.threats.length - revokedCount;
-  const hasActive7702 = snap.threats.some((t) => t.kind === "eip7702" && !t.revoked);
 
-  if (!hasActive7702 && snap.bytecode.toLowerCase().startsWith("0xef0100")) {
+  // Never locally fabricate a bytecode reset for live wallets;
+  // only simulated sandbox sessions reset bytecode client-side.
+  const hasActive7702 = snap.threats.some((t) => t.kind === "eip7702" && !t.revoked);
+  if (snap.simulated && !hasActive7702 && snap.bytecode.toLowerCase().startsWith("0xef0100")) {
     snap.bytecode = "0x";
   }
 
@@ -294,11 +297,16 @@ function recomputeSnapshot(snap: WalletRescueSnapshot): WalletRescueSnapshot {
   snap.remainingThreats = remainingThreats;
   snap.lastUpdated = new Date().toISOString();
 
-  if (remainingThreats === 0) {
+  if (snap.scanError) {
+    snap.status = "ERROR";
+    snap.summary = `Scan incomplete / RPC error: ${snap.scanError}. Cannot verify wallet safety — do NOT assume CLEAN.`;
+  } else if (remainingThreats === 0) {
     snap.status = "CLEAN";
     snap.summary =
       revokedCount > 0
-        ? "Wallet cleaned & verified safe! EIP-7702 bytecode reset to 0x and all malicious approvals revoked to 0."
+        ? snap.simulated
+          ? "Sandbox wallet cleaned! Simulated EIP-7702 bytecode reset to 0x and malicious approvals revoked."
+          : "Wallet cleaned & verified on-chain! Receipt confirmed and zero active drainer threats remain."
         : `Clean Wallet (EOA): Bytecode is ${snap.bytecode || "0x"} on ${
             snap.network === "bsc-mainnet" ? "BNB Mainnet (56)" : "BNB Testnet (97)"
           }. Zero active drainer threats detected.`;
@@ -388,6 +396,7 @@ export async function inspectWalletForRescue(params: {
   ]);
   const threats: WalletThreatItem[] = [];
 
+  const scanFailed = !scan.ok || scan.status === "ERROR";
   if (scan.hasEip7702Delegation && scan.delegatedTo) {
     threats.push({
       id: "eip7702-live-delegation",
@@ -412,8 +421,9 @@ export async function inspectWalletForRescue(params: {
     network,
     chainId,
     simulated: false,
-    status: threats.length > 0 ? "INFECTED" : "CLEAN",
-    bytecode: scan.bytecode || "0x",
+    status: scanFailed ? "ERROR" : threats.length > 0 ? "INFECTED" : "CLEAN",
+    scanError: scanFailed ? scan.summary || "RPC eth_getCode scan failed" : undefined,
+    bytecode: scanFailed ? "" : scan.bytecode || "0x",
     bscScanUrl: buildBscScanAddressUrl(address, network),
     summary: "",
     threats,
@@ -425,49 +435,106 @@ export async function inspectWalletForRescue(params: {
   return snap;
 }
 
-export function revokeWalletThreats(params: {
+export async function revokeWalletThreats(params: {
   address: string;
   network?: "bsc-mainnet" | "bsc-testnet";
   threatIds?: string[];
   revokeAll?: boolean;
   txHash?: string;
-}): WalletRescueSnapshot {
+}): Promise<WalletRescueSnapshot> {
   const network: "bsc-mainnet" | "bsc-testnet" =
     params.network === "bsc-mainnet" ? "bsc-mainnet" : "bsc-testnet";
-  const chainId = network === "bsc-mainnet" ? 56 : 97;
   const address = normalizeAddress(params.address);
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
     throw new Error("Invalid EVM wallet address format");
   }
 
   const key = sessionKey(address, network);
-  let snap = rescueSessions.get(key);
+  const snap = rescueSessions.get(key);
   if (!snap) {
-    snap = recomputeSnapshot({
-      address,
-      network,
-      chainId,
-      simulated: false,
-      status: "CLEAN",
-      bytecode: "0x",
-      bscScanUrl: buildBscScanAddressUrl(address, network),
-      summary: "",
-      threats: [],
-      remainingThreats: 0,
-      revokedCount: 0,
-      lastUpdated: new Date().toISOString(),
-    });
-    rescueSessions.set(key, snap);
-    return snap;
-  }
-
-  const hasRemaining = snap.threats.some((t) => !t.revoked);
-  if (hasRemaining && !snap.simulated && !params.txHash) {
     throw new Error(
-      "Real on-chain revoke requires signing with the victim wallet (Connect MetaMask or use Sponsored Type-4 Relayer). Switch to Simulate Drained Wallet to test without a wallet."
+      "No active wallet rescue scan session found for this address. Run inspect first — refusing to fabricate a CLEAN result."
     );
   }
 
+  const hasRemaining = snap.threats.some((t) => !t.revoked);
+  if (hasRemaining && !snap.simulated) {
+    if (!params.txHash || !/^0x[0-9a-fA-F]{64}$/.test(params.txHash.trim())) {
+      throw new Error(
+        "Real on-chain revoke requires a confirmed 64-hex transaction hash signed by the victim wallet (or Sponsored Type-4 Relayer). Switch to Simulate Drained Wallet to test without a wallet."
+      );
+    }
+
+    // Verify real on-chain receipt + live state before marking ANY threat revoked!
+    const rpcUrl =
+      network === "bsc-mainnet"
+        ? process.env.BSC_MAINNET_RPC || "https://bsc-rpc.publicnode.com"
+        : process.env.BSC_TESTNET_RPC || "https://bsc-testnet-rpc.publicnode.com";
+    const provider = new ethers.JsonRpcProvider(rpcUrl, network === "bsc-mainnet" ? 56 : 97, {
+      staticNetwork: true,
+    });
+    const receipt = await provider.getTransactionReceipt(params.txHash.trim());
+    if (!receipt || receipt.status !== 1) {
+      throw new Error(
+        "On-chain revoke verification failed: transaction receipt not found or reverted (status !== 1)."
+      );
+    }
+
+    const targetIds = new Set(params.threatIds || []);
+    const now = new Date().toISOString();
+    let verifiedCount = 0;
+
+    for (const t of snap.threats) {
+      if (t.revoked || !(params.revokeAll || targetIds.has(t.id))) continue;
+
+      if (t.kind === "eip7702") {
+        const liveCode = (await provider.getCode(address)).toLowerCase();
+        if (liveCode.startsWith("0xef0100")) {
+          throw new Error(
+            "On-chain EIP-7702 delegation is still active (0xef0100 bytecode still present). Revocation not verified."
+          );
+        }
+        snap.bytecode = liveCode;
+        t.revoked = true;
+        t.revokedAt = now;
+        t.revokeTxHash = params.txHash.trim();
+        verifiedCount += 1;
+      } else if (t.kind === "erc20_approve" || t.kind === "permit2") {
+        const token = new ethers.Contract(t.tokenOrTarget, ERC20_IFACE, provider);
+        const allowance: bigint = await token.allowance(address, t.maliciousContract);
+        if (allowance > 0n) {
+          throw new Error(
+            `On-chain ERC-20 allowance for ${t.maliciousContract} is still ${allowance.toString()} (expected 0).`
+          );
+        }
+        t.revoked = true;
+        t.revokedAt = now;
+        t.revokeTxHash = params.txHash.trim();
+        verifiedCount += 1;
+      } else if (t.kind === "nft_approval") {
+        const nft = new ethers.Contract(t.tokenOrTarget, NFT_IFACE, provider);
+        const isApproved: boolean = await nft.isApprovedForAll(address, t.maliciousContract);
+        if (isApproved) {
+          throw new Error(
+            `On-chain NFT setApprovalForAll for ${t.maliciousContract} is still true.`
+          );
+        }
+        t.revoked = true;
+        t.revokedAt = now;
+        t.revokeTxHash = params.txHash.trim();
+        verifiedCount += 1;
+      }
+    }
+
+    if (verifiedCount === 0) {
+      throw new Error("No matching active threats were verified cleared by the provided transaction.");
+    }
+
+    snap.scanError = undefined;
+    return recomputeSnapshot(snap);
+  }
+
+  // Simulated sandbox session
   const targetIds = new Set(params.threatIds || []);
   const now = new Date().toISOString();
 

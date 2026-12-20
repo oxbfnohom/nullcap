@@ -353,7 +353,7 @@ export async function runNymShadowSimulation(
     overallVerdict = "WOULD_REVERT";
   }
 
-  const routedViaNymMixnet = codeProxied.usedNymMixnet || callProxied.usedNymMixnet;
+  const routedViaNymMixnet = codeProxied.usedNymMixnet && callProxied.usedNymMixnet;
   const summary =
     overallVerdict === "BLOCKED_DRAINER"
       ? `BLOCKED PRE-SIGN: ${staticGuard.blockedReasons[0] || `Target has active EIP-7702 delegation -> ${bytecodeSignals.eip7702DelegateTarget}`}`

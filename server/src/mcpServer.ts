@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { Express, Request, Response } from "express";
 import { NullCapVaultEngine, formatCUSDT } from "./vaultEngine";
 import { getNymStatus, nymManager, probeBscTestnetRpc, scanEip7702Delegation } from "./nymTransport";
@@ -278,7 +279,12 @@ const MCP_TOOLS = [
       "Decrypt the live BSC Testnet (Chain 97) NullCapVault euint64 cUSDT balance using the real Zama KMS Relayer (https://relayer.testnet.zama.org, Gateway 10901) and compare it against the opaque public BscScan handle.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        adminApiKey: {
+          type: "string",
+          description: "Required when NULLCAP_ADMIN_API_KEY is set or in production.",
+        },
+      },
       additionalProperties: false,
     },
   },
@@ -847,21 +853,28 @@ export function mountMcpAndAgentCard(app: Express, deps: McpDeps): void {
 
           if (autoRevoke && check.rescueSnapshot && activeThreats.length > 0) {
             if (check.rescueSnapshot.simulated) {
-              const cleaned = revokeWalletThreats({
+              const cleaned = await revokeWalletThreats({
                 address: check.rescueSnapshot.address,
                 network,
                 revokeAll: true,
               });
               payload = {
                 ...check,
-                safe: cleaned.status !== "INFECTED",
-                riskLevel: cleaned.status === "INFECTED" ? "INFECTED" : "SAFE",
+                safe: cleaned.status === "CLEAN",
+                riskLevel:
+                  cleaned.status === "INFECTED"
+                    ? "INFECTED"
+                    : cleaned.status === "ERROR"
+                      ? "ERROR"
+                      : "SAFE",
                 headline:
                   cleaned.status === "INFECTED"
                     ? check.headline
-                    : "AUTO-REVOKED VIA MCP — WALLET CLEAN & SAFE (0 THREATS)",
+                    : cleaned.status === "ERROR"
+                      ? "RPC SCAN INCOMPLETE — CANNOT VERIFY SAFETY"
+                      : "AUTO-REVOKED VIA MCP — WALLET CLEAN & SAFE (0 THREATS)",
                 plainSummary: cleaned.summary,
-                detectedVectors: cleaned.status === "INFECTED" ? check.detectedVectors : [],
+                detectedVectors: cleaned.status === "CLEAN" ? [] : check.detectedVectors,
                 rescueSnapshot: cleaned,
                 revocation: {
                   executed: true,
@@ -916,7 +929,12 @@ export function mountMcpAndAgentCard(app: Express, deps: McpDeps): void {
           const address = String(args.address || deps.vault.ownerAddress);
           const network = args.network === "bsc-mainnet" ? "bsc-mainnet" : "bsc-testnet";
           if (args.action === "revoke_all") {
-            payload = revokeWalletThreats({ address, network, revokeAll: true });
+            payload = await revokeWalletThreats({
+              address,
+              network,
+              revokeAll: true,
+              txHash: typeof args.txHash === "string" ? args.txHash : undefined,
+            });
           } else {
             payload = await inspectWalletForRescue({
               address,
@@ -927,6 +945,22 @@ export function mountMcpAndAgentCard(app: Express, deps: McpDeps): void {
         } else if (toolName === "nullcap_export_evidence") {
           payload = await deps.buildEvidenceReport();
         } else if (toolName === "nullcap_live_kms_decrypt") {
+          const configuredKey = (process.env.NULLCAP_ADMIN_API_KEY || "").trim();
+          if (process.env.NODE_ENV === "production" || configuredKey) {
+            const headerBearer = String(req.header("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+            const headerKey = String(req.header("x-nullcap-api-key") || "").trim();
+            const provided = headerBearer || headerKey || String(args.adminApiKey || "").trim();
+            if (
+              !configuredKey ||
+              !provided ||
+              Buffer.byteLength(provided) !== Buffer.byteLength(configuredKey) ||
+              !crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(configuredKey))
+            ) {
+              throw new Error(
+                "Unauthorized — valid NULLCAP_ADMIN_API_KEY (header or adminApiKey) is required for nullcap_live_kms_decrypt."
+              );
+            }
+          }
           payload = await decryptLiveVaultOwnerBalance();
         } else if (toolName === "nullcap_compliance_disclose") {
           payload = await executeLiveComplianceDisclosureOnChain97({

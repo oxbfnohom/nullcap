@@ -18,7 +18,11 @@ export interface NymStatus {
 export interface MixnetRoutingEvidence {
   routedViaMixnet: boolean;
   daemonLive: boolean;
-  transport: "direct-https" | "nym-mixfetch-smolmix-live" | "nym-mixnet-warming-up";
+  transport:
+    | "direct-https"
+    | "nym-mixfetch-smolmix-live"
+    | "nym-mixnet-warming-up"
+    | "direct-fallback-tunnel-warming";
   clientIpExposed: boolean;
   observedSourceIp: string;
   realDirectIp?: string | null;
@@ -707,20 +711,20 @@ export async function buildMixnetEvidence(params: {
     };
   }
 
-    const isLive = status.daemonOnline;
+  const isLive = status.daemonOnline && Boolean(status.nymExitIp);
   return {
-    routedViaMixnet: true,
+    routedViaMixnet: isLive,
     daemonLive: isLive,
     transport: isLive ? "nym-mixfetch-smolmix-live" : "nym-mixnet-warming-up",
-    clientIpExposed: false,
-    observedSourceIp: status.nymExitIp
+    clientIpExposed: !isLive,
+    observedSourceIp: isLive
       ? `${status.nymExitIp} (LIVE Nym Mixnet Exit IPR)`
-      : "Nym Mixnet Exit Gateway (tunnel warming up...)",
+      : `${effectiveDirectIp} (Direct fallback — Nym tunnel warming up)`,
     realDirectIp: effectiveDirectIp,
-    exitGateway: status.nymExitIp ? `nym-ipr-exit (${status.nymExitIp})` : "nym-smolmix-auto-ipr",
-    sphinxHops: 5, // Entry Gateway -> Mix L1 -> Mix L2 -> Mix L3 -> Exit IPR
-    coverTrafficPaddingBytes: 2413, // Standard Sphinx packet uniform payload
-    latencyMs: params.latencyMs + (isLive ? 210 : 180),
+    exitGateway: isLive ? `nym-ipr-exit (${status.nymExitIp})` : "none (tunnel warming up)",
+    sphinxHops: isLive ? 5 : 0, // Entry Gateway -> Mix L1 -> Mix L2 -> Mix L3 -> Exit IPR
+    coverTrafficPaddingBytes: isLive ? 2413 : 0, // Standard Sphinx packet uniform payload
+    latencyMs: params.latencyMs + (isLive ? 210 : 0),
     headersScrubbed: ["X-Forwarded-For", "User-Agent", "Accept-Language", "X-Agent-Wallet-Debug"],
     bscRpcBlockNumber: params.rpcBlockNumber,
   };

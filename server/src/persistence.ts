@@ -128,6 +128,7 @@ export class NullCapPersistence {
   private cachedKey: Buffer | null = null;
   private fallbackAuditLogs: SecurityAuditLogRecord[] = [];
   private fallbackSessions = new Map<string, SiweSessionRecord>();
+  private restoreFailed = false;
 
   public lastSavedAt: string | null = null;
   public restoredOnBoot = false;
@@ -235,6 +236,10 @@ export class NullCapPersistence {
       if (!raw) return false;
       const parsed = JSON.parse(raw, jsonReviver) as PersistedSnapshotV1;
       if (!parsed || parsed.version !== 1 || !parsed.vault || !parsed.finance) {
+        this.restoreFailed = true;
+        console.error(
+          `[NullCap Persistence] ERROR: Invalid snapshot schema or version in ${this.dataDir}. Refusing to overwrite until manually resolved.`
+        );
         return false;
       }
 
@@ -293,8 +298,21 @@ export class NullCapPersistence {
 
       this.lastSavedAt = parsed.savedAt || null;
       this.restoredOnBoot = true;
+      this.restoreFailed = false;
       return true;
-    } catch {
+    } catch (err: any) {
+      this.restoreFailed = true;
+      console.error(
+        `[NullCap Persistence] ERROR: Failed to restore persisted state (${err?.message || err}). Creating backup check & refusing to overwrite existing snapshot.`
+      );
+      try {
+        if (fs.existsSync(this.filePath)) {
+          const backupPath = `${this.filePath}.corrupt-${Date.now()}`;
+          fs.copyFileSync(this.filePath, backupPath);
+        }
+      } catch {
+        // ignore backup error
+      }
       return false;
     }
   }
@@ -310,6 +328,12 @@ export class NullCapPersistence {
 
   public flushNow(): boolean {
     if (!this.vaultRef || !this.financeRef) return false;
+    if (this.restoreFailed) {
+      console.error(
+        "[NullCap Persistence] SKIPPED save: previous restore failed — refusing to overwrite potentially recoverable snapshot."
+      );
+      return false;
+    }
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;

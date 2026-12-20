@@ -60,18 +60,52 @@ import {
   shortHandle,
 } from './types';
 
+const KNOWN_NULLCAP_API_HOSTS = new Set([
+  'nullcap-server.onrender.com',
+  'nullcap-server.fly.dev',
+  'nullcap-livid.vercel.app',
+]);
+
+function isAllowedApiOverride(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    const isLocalHttp =
+      parsed.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1');
+    if (!isLocalHttp && parsed.protocol !== 'https:') return false;
+    // Allow explicit env-configured origins (VITE_ALLOWED_API_ORIGINS + VITE_API_BASE)
+    const env = (import.meta as any).env || {};
+    const extra = `${env.VITE_ALLOWED_API_ORIGINS || ''},${env.VITE_API_BASE || ''}`;
+    for (const item of extra.split(',')) {
+      const clean = item.trim().replace(/\/$/, '');
+      if (clean && clean.toLowerCase() === parsed.origin.toLowerCase()) return true;
+    }
+    if (isLocalHttp) return true;
+    if (KNOWN_NULLCAP_API_HOSTS.has(host)) return true;
+    if (typeof window !== 'undefined' && parsed.origin === window.location.origin) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function resolveApiBase(): string {
   const envBase = ((import.meta as any).env?.VITE_API_BASE as string) || '';
   if (typeof window !== 'undefined') {
     try {
       const urlApi = new URLSearchParams(window.location.search).get('api');
-      if (urlApi && /^https?:\/\//i.test(urlApi.trim())) {
-        const clean = urlApi.trim().replace(/\/$/, '');
+      if (urlApi && isAllowedApiOverride(urlApi.trim())) {
+        const clean = new URL(urlApi.trim()).origin;
         window.sessionStorage.setItem('nullcap_api_override', clean);
         return clean;
       }
       const stored = window.sessionStorage.getItem('nullcap_api_override');
-      if (stored && /^https?:\/\//i.test(stored)) return stored;
+      if (stored && isAllowedApiOverride(stored)) return new URL(stored).origin;
+      if (stored && !isAllowedApiOverride(stored)) {
+        window.sessionStorage.removeItem('nullcap_api_override');
+      }
     } catch {
       // ignore storage errors
     }
@@ -80,6 +114,30 @@ function resolveApiBase(): string {
 }
 
 const API_BASE = resolveApiBase();
+
+function getBoundSiweOrigin(): string {
+  if (API_BASE) {
+    try {
+      return new URL(API_BASE).origin;
+    } catch {
+      return API_BASE;
+    }
+  }
+  return typeof window !== 'undefined' ? window.location.origin : '';
+}
+
+function readSiweTokenForCurrentOrigin(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.localStorage.getItem('nullcap_siwe_token');
+  if (!raw) return null;
+  const savedOrigin = window.localStorage.getItem('nullcap_siwe_origin') || '';
+  const currentOrigin = getBoundSiweOrigin();
+  // Never send a stored SIWE Bearer token without a matching bound API origin
+  if (!savedOrigin || !currentOrigin || savedOrigin !== currentOrigin) {
+    return null;
+  }
+  return raw;
+}
 
 const SDK_SNIPPET = `import { nullcapFetch } from "@nullcap/sdk";
 
@@ -439,9 +497,8 @@ export default function App() {
   }, [tab, auditCategory, fetchJudgeOps]);
 
   useEffect(() => {
-    // Restore existing EIP-4361 SIWE wallet session cleanly if user previously signed in
-    const savedToken =
-      typeof window !== 'undefined' ? window.localStorage.getItem('nullcap_siwe_token') : null;
+    // Restore existing EIP-4361 SIWE wallet session ONLY if bound to the same API origin
+    const savedToken = readSiweTokenForCurrentOrigin();
     if (!savedToken) return;
     fetch(`${API_BASE}/api/auth/siwe/me`, {
       headers: { Authorization: `Bearer ${savedToken}` },
@@ -454,6 +511,7 @@ export default function App() {
           setWalletAddress((prev) => prev || data.session.address);
         } else if (typeof window !== 'undefined') {
           window.localStorage.removeItem('nullcap_siwe_token');
+          window.localStorage.removeItem('nullcap_siwe_origin');
         }
       })
       .catch(() => {});
@@ -655,6 +713,7 @@ export default function App() {
 
       if (verified.token && typeof window !== 'undefined') {
         window.localStorage.setItem('nullcap_siwe_token', verified.token);
+        window.localStorage.setItem('nullcap_siwe_origin', getBoundSiweOrigin());
       }
       setSiweSession(verified.session);
       setStatusMessage(`EIP-4361 SIWE authenticated for ${shortAddr(verified.session.address)} (persisted in SQLite WAL).`);
@@ -669,8 +728,7 @@ export default function App() {
   const logoutSiwe = async () => {
     try {
       setBusyAction('siwe');
-      const savedToken =
-        typeof window !== 'undefined' ? window.localStorage.getItem('nullcap_siwe_token') : null;
+      const savedToken = readSiweTokenForCurrentOrigin();
       await fetch(`${API_BASE}/api/auth/siwe/logout`, {
         method: 'POST',
         credentials: 'include',
@@ -678,6 +736,7 @@ export default function App() {
       });
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem('nullcap_siwe_token');
+        window.localStorage.removeItem('nullcap_siwe_origin');
       }
       setSiweSession(null);
       setStatusMessage('SIWE session revoked and cleared from SQLite WAL.');
@@ -743,9 +802,15 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/api/faucet`, { method: 'POST' });
       const data = await readJsonSafe(res);
+      if (!res.ok) {
+        setStatusMessage(data?.error || 'Demo faucet request failed.');
+        return;
+      }
       setLatestTrace(data);
       setStatusMessage(`Added +50.00 cUSDT demo balance (${data.balancePlain}).`);
       await fetchState();
+    } catch (err: any) {
+      setStatusMessage(err?.message || 'Demo faucet request failed.');
     } finally {
       setBusyAction(null);
     }
@@ -754,8 +819,15 @@ export default function App() {
   const selectCard = async (cardId: string) => {
     setBusyAction(`select-${cardId}`);
     try {
-      await fetch(`${API_BASE}/api/cards/${cardId}/select`, { method: 'POST' });
+      const res = await fetch(`${API_BASE}/api/cards/${cardId}/select`, { method: 'POST' });
+      if (!res.ok) {
+        const data = await readJsonSafe(res).catch(() => null);
+        setStatusMessage(data?.error || 'Failed to switch active AI card.');
+        return;
+      }
       await fetchState();
+    } catch (err: any) {
+      setStatusMessage(err?.message || 'Failed to switch active AI card.');
     } finally {
       setBusyAction(null);
     }
@@ -768,10 +840,16 @@ export default function App() {
         method: 'POST',
       });
       const data = await readJsonSafe(res);
+      if (!res.ok) {
+        setStatusMessage(data?.error || 'Failed to toggle card freeze state.');
+        return;
+      }
       setStatusMessage(
         data.active ? 'Card is now ACTIVE.' : 'Card FROZEN — zero money can leave this card.'
       );
       await fetchState();
+    } catch (err: any) {
+      setStatusMessage(err?.message || 'Failed to toggle card freeze state.');
     } finally {
       setBusyAction(null);
     }
@@ -813,6 +891,10 @@ export default function App() {
         body: JSON.stringify({ mode: 'nullcap', chainIdZero: true }),
       });
       const data = await readJsonSafe(res);
+      if (!res.ok) {
+        setStatusMessage(data?.error || '7702 drill failed.');
+        return;
+      }
       setLatestTrace(data);
       await fetchState();
     } catch (err: any) {
@@ -1406,16 +1488,23 @@ export default function App() {
         prev
           ? {
               ...prev,
-              safe: data.status !== 'INFECTED',
-              riskLevel: data.status === 'INFECTED' ? 'INFECTED' : 'SAFE',
+              safe: data.status === 'CLEAN',
+              riskLevel:
+                data.status === 'INFECTED'
+                  ? 'INFECTED'
+                  : data.status === 'ERROR'
+                    ? 'ERROR'
+                    : 'SAFE',
               headline:
                 data.status === 'INFECTED'
                   ? `WALLET STILL HAS ${data.remainingThreats} ACTIVE THREAT${data.remainingThreats === 1 ? '' : 'S'}`
-                  : data.simulated
-                    ? 'SANDBOX DRILL — WALLET CLEAN & SAFE (0 THREATS)'
-                    : 'LIVE WALLET CLEAN & SAFE — 0 THREATS',
+                  : data.status === 'ERROR'
+                    ? 'RPC SCAN INCOMPLETE — CANNOT VERIFY SAFETY'
+                    : data.simulated
+                      ? 'SANDBOX DRILL — WALLET CLEAN & SAFE (0 THREATS)'
+                      : 'LIVE WALLET CLEAN & SAFE — 0 THREATS',
               plainSummary: data.summary,
-              detectedVectors: data.status === 'INFECTED' ? prev.detectedVectors : [],
+              detectedVectors: data.status === 'CLEAN' ? [] : prev.detectedVectors,
               reasons: data.threats.filter((t) => !t.revoked).map((t) => t.title),
               rescueSnapshot: data,
             }

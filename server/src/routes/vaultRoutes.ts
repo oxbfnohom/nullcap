@@ -546,7 +546,9 @@ export function mountVaultRoutes(
         eip7702GuardEnabled: card.eip7702GuardEnabled,
       });
     } catch (err: any) {
-      res.status(404).json({ error: err?.message || "Card update failed" });
+      const msg = String(err?.message || "Card update failed");
+      const status = msg.includes("VirtualCardNotFound") ? 404 : 400;
+      res.status(status).json({ error: msg });
     }
   });
 
