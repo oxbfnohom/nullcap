@@ -59,28 +59,42 @@ Every autonomous AI agent and DeFi wallet on BNB Chain faces **four simultaneous
 
 ## Target Hackathon Tracks
 
-Built for the **BNB Chain Privacy Hackathon** (Dec 15, 2026 – Jan 15, 2027):
+Built for the **BNB Chain Privacy Hackathon** (Dec 15, 2026 – Jan 15, 2027). NullCap integrates all three privacy partners end-to-end into one working stack:
 
-| Track | Pool | What NullCap Ships |
-| :--- | :--- | :--- |
-| **Zama — Confidential Onchain Finance** | `$10,000 cUSDT` | 4 Sourcify `exact_match` contracts (`NullCapVault`, `NullCapDarkPool`, `NullCapAegis`, `MockUSDT`), 25 live FHEVM + KMS TXs, exact `531,103 == 531,103` gas Phantom Chaff, branchless `FHE.select` anti-probing, batch payroll, sealed-bid auctions, honeypot tripwire, blind escrow, and syndicate pools |
-| **Nym — Network Privacy for Wallets, Apps & Agents** | `$10,000` | Embedded `@nymproject/mix-fetch` (smolmix WASM) 5-hop Sphinx mixnet inside a standards-compliant JSON-RPC 2.0 proxy (`/rpc/bsc-testnet`) with RLP anti-drain firewall, 1-click MetaMask RPC setup, and a Nym-Private Zero-Day EVM Shadow-Fork Simulator |
-| **AnomaPay — Onchain Privacy Made Easy** | `$10,000` | Official `@anomaorg/anoma-app-sdk@2.0.1` + `@anomaorg/arm-bindings` Rust-WASM 135-byte CRC32 `PayAddress` studio, live BSC `ProtocolAdapter` ARM commitments/nullifiers, interactive `5/5 Public vs 0/5 Shielded` comparator, and 2-click QR Private Payment Links |
+### 1. Zama — Confidential Onchain Finance
+*Goal: Show what becomes possible when balances, spending limits, and payouts stay encrypted on-chain.*
+- **4 Sourcify `exact_match` contracts live on BSC Testnet (Chain 97):** `NullCapVault`, `NullCapDarkPool`, `NullCapAegis`, and `MockUSDT` — backed by **25 confirmed Zama FHEVM + KMS transactions**.
+- **Anti-probing AI agent wallets:** Virtual cards enforce encrypted `euint64` per-call caps, total budgets, and rolling velocity windows. A rogue `$50` prompt-injection hijack silently settles to `$0.00` via `FHE.select` without reverting or revealing the limit.
+- **Exact `0`-gas timing indistinguishability (Phantom Chaff):** Decoy `enc(0.00 cUSDT)` and real `enc(0.50 cUSDT)` transactions both consume **exactly `531,103 gas`** on BscScan, hiding *when* an agent actually spends.
+- **Confidential finance suite:** Atomic batch payroll (per-recipient Zama ACL), sealed-bid auctions (`FHE.gt` + `eaddress` winner), homomorphic dark-pool midpoint matching, blind solvency proofs (`FHE.ge`), honeypot tripwire silent quarantine, blind A2A escrow, and multi-agent syndicate pools.
+
+### 2. Nym — Network Privacy for Wallets, Apps & Agents
+*Goal: Stop RPC nodes and API providers from logging user IPs, headers, and pending trade intent.*
+- **5-hop Sphinx mixnet built into the RPC proxy:** Embeds `@nymproject/mix-fetch` (smolmix WASM) directly behind `POST /rpc/bsc-testnet` and `POST /rpc/bsc-mainnet` with an **RLP-decoding anti-drain firewall** that inspects raw transactions before broadcast.
+- **1-click wallet protection:** Users add the Nym-shielded BSC Testnet RPC to MetaMask in one click and inspect live tunnel status (honestly reporting live vs warming/direct fallback states).
+- **Zero-Day Shadow-Fork Simulator:** Runs live `eth_getCode` opcode fingerprinting and `eth_call` dry-runs over the 5-hop mixnet so RPC providers never link your IP to the contract you are simulating.
+
+### 3. AnomaPay — Onchain Privacy Made Easy
+*Goal: Make shielded payments understandable and usable in two clicks, even for non-technical users.*
+- **Official Rust-WASM SDK integration:** Uses `@anomaorg/anoma-app-sdk@2.0.1` + `@anomaorg/arm-bindings` to generate and validate real **135-byte CRC32 `PayAddress` identities** in one click.
+- **Live BSC `ProtocolAdapter` ARM proofs:** Compiles genuine transfer resource commitments and single-spend nullifiers bound to AnomaPay's deployed BSC adapter (`0xFC44b66a39fe6923Ad8d3c93bFeC369728862B68`).
+- **Clear visual learning UX:** Side-by-side **Public BscScan (`5/5 exposed`) vs AnomaPay Shielded (`0/5 exposed`)** comparator plus 2-click shareable **Private Payment Links & QR Invoices** so anyone grasps what stays private immediately.
 
 ---
 
 ## Architecture & Product Preview
 
-```mermaid
-flowchart LR
-  Agent["AI Agent / MetaMask / MCP Client"] --> Scrub["1. PII & Secret Scrubber (@nullcap/sdk)"]
-  Scrub --> Guard["2. 16-Vector Anti-Drain & Phishing Firewall"]
-  Guard --> Nym["3. Nym 5-Hop Sphinx Mixnet (@nymproject/mix-fetch)"]
-  Nym -->|"0% IP Leak · /rpc/bsc-testnet"| BSC["4. NullCapVault ERC-7984 (BSC Testnet 97)"]
-  BSC -->|"euint64 · FHE.select · FHE.gt · FHE.allow"| KMS["Zama KMS Relayer (Gateway 10901)"]
-```
-
 ![NullCap v2.1.0 Full-Stack Architecture](./docs/architecture.svg)
+
+Every transaction, RPC call, and AI agent payment flows through **5 clear protection stages** from left to right:
+
+| Step | Layer | Plain-Language Purpose | Under the Hood |
+| :--- | :--- | :--- | :--- |
+| **1** | **PII & Secret Scrubber** | Prevents private data from ever leaving your machine. | `@nullcap/sdk` strips emails, host IPs, private keys, API tokens, and sensitive HTTP headers before transmission. |
+| **2** | **16-Vector Anti-Drain Firewall** | Stops scams and drainer signatures before your wallet popup opens. | Checks EIP-7702 sweepers, unlimited `approve`/Permit2, Seaport `$0` Dutch traps, Safe takeovers, CREATE2 spenders, and Cyrillic/Punycode phishing domains with zero false positives on normal trades. |
+| **3** | **Nym 5-Hop Sphinx Mixnet** | Hides your real IP address from RPC nodes and API servers. | Routes requests via `@nymproject/mix-fetch` (Entry Gateway → 3 Mix Nodes → Exit IPR) with RLP pre-broadcast checks inside `/rpc/bsc-testnet`. |
+| **4** | **Zama FHEVM Smart Contracts** | Keeps balances, limits, bids, and salaries encrypted on BSC Testnet (97). | `NullCapVault`, `NullCapDarkPool`, and `NullCapAegis` compute directly on `euint64` / `ebool` / `eaddress` ciphertexts using branchless `FHE.select` and `FHE.allow`. |
+| **5** | **Zama KMS Relayer (Gateway `10901`)** | Lets only authorized people decrypt their own data. | Owners decrypt balances via EIP-712 signature; compliance auditors receive a scoped viewing key for **1 single receipt** — strangers see only opaque handles. |
 
 | Dashboard (AI Card & Live Packet Flow) | 16-Vector Anti-Drain Shield |
 | :---: | :---: |
