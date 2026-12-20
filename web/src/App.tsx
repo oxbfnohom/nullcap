@@ -34,6 +34,7 @@ import { CommandAction, CommandPalette } from './components/CommandPalette';
 import { BeginnerGuideTour } from './components/BeginnerGuideTour';
 import { McpConnectHub } from './components/McpConnectHub';
 import { WalletConnectModal } from './components/WalletConnectModal';
+import { NullCapMark } from './components/NullCapMark';
 import { VERIFIED_CHAIN97_SNAPSHOT } from './fallbackSnapshot';
 import { readJsonSafe, runClientSideAntiDrainFallback } from './utils/safeFetch';
 import {
@@ -2049,7 +2050,10 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: FRAMER_EASE }}
         >
-          <span className="brand-badge">NULLCAP</span>
+          <span className="brand-badge">
+            <NullCapMark size={26} />
+            NULLCAP
+          </span>
 
           <div className="top-actions">
             <motion.button
@@ -4075,7 +4079,9 @@ export default function App() {
       {/* Minimalist Bottom Footer (Docs · BscScan Chain 97 · GitHub Icon) */}
       <footer className="rb-footer-compact" aria-label="Footer">
         <div className="rb-footer-brand">
-          <span className="rb-footer-mark" aria-hidden="true">N</span>
+          <span className="rb-footer-mark" aria-hidden="true">
+            <NullCapMark size={20} />
+          </span>
           <span className="font-mono text-xs font-bold tracking-widest uppercase text-[var(--ink)]">NULLCAP</span>
           <span className="hidden sm:inline font-mono text-[0.68rem] text-[var(--ink-subtle)]">
             · Zama FHEVM · Nym Mixnet · AnomaPay
