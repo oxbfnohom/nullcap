@@ -36,7 +36,129 @@ export interface WalletConnectModalProps {
   onDisconnect: () => void;
 }
 
-function WalletInitialBadge({ name, color }: { name: string; color: string }) {
+function WalletBrandLogo({ id, name, color }: { id?: string; name: string; color: string }) {
+  const key = `${id || ''} ${name}`.toLowerCase();
+
+  if (key.includes('okx')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black border border-white/20" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="6" height="6" rx="1" fill="#FFFFFF" />
+          <rect x="15" y="3" width="6" height="6" rx="1" fill="#FFFFFF" />
+          <rect x="9" y="9" width="6" height="6" rx="1" fill="#FFFFFF" />
+          <rect x="3" y="15" width="6" height="6" rx="1" fill="#FFFFFF" />
+          <rect x="15" y="15" width="6" height="6" rx="1" fill="#FFFFFF" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('trust')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0500FF]/15 border border-[#3375BB]/45" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <defs>
+            <linearGradient id="twGrad" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0094FF" />
+              <stop offset="100%" stopColor="#0500FF" />
+            </linearGradient>
+          </defs>
+          <path d="M12 2.5C9.4 4.7 6.6 5.6 4.5 5.8V11.6C4.5 16.4 7.7 19.7 12 21.5C16.3 19.7 19.5 16.4 19.5 11.6V5.8C17.4 5.6 14.6 4.7 12 2.5Z" fill="url(#twGrad)" />
+          <path d="M12 5.2C10.1 6.7 8.1 7.4 6.5 7.6V11.5C6.5 15.1 8.8 17.6 12 19.1V5.2Z" fill="#00D1FF" fillOpacity="0.45" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('binance')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#181A20] border border-[#F0B90B]/45" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#F0B90B">
+          <path d="M12 2.4L15.1 5.5L8.2 12.4L5.1 9.3L12 2.4Z" />
+          <path d="M16.7 7.1L19.8 10.2L12 18L8.9 14.9L16.7 7.1Z" />
+          <path d="M4.2 12L7.3 15.1L4.2 18.2L1.1 15.1L4.2 12Z" transform="translate(0,-3)" />
+          <path d="M12 16.2L15.1 19.3L12 22.4L8.9 19.3L12 16.2Z" />
+          <path d="M19.8 9L22.9 12.1L19.8 15.2L16.7 12.1L19.8 9Z" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('coinbase')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0052FF]" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9.2" fill="#FFFFFF" />
+          <rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.6" fill="#0052FF" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('bitget') || key.includes('bitkeep')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#00F0FF]" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12.2 4.5H16.2L11.1 9.8L16.2 15.1H12.2L7.1 9.8L12.2 4.5Z" fill="#0A1018" />
+          <path d="M11.8 19.5H7.8L12.9 14.2L7.8 8.9H11.8L16.9 14.2L11.8 19.5Z" fill="#0A1018" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('metamask')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F6851B]/15 border border-[#F6851B]/45" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M20.5 3.2L13.1 8.7L14.5 5.4L20.5 3.2Z" fill="#E17726" />
+          <path d="M3.5 3.2L10.8 8.8L9.5 5.4L3.5 3.2Z" fill="#E27625" />
+          <path d="M17.8 16.4L15.8 19.4L20 20.6L21.2 16.5L17.8 16.4Z" fill="#E27625" />
+          <path d="M2.8 16.5L4 20.6L8.2 19.4L6.2 16.4L2.8 16.5Z" fill="#E27625" />
+          <path d="M7.9 10.9L6.8 12.6L11 12.8L10.8 8.3L7.9 10.9Z" fill="#E27625" />
+          <path d="M16.1 10.9L13.1 8.2L13 12.8L17.2 12.6L16.1 10.9Z" fill="#E27625" />
+          <path d="M8.2 19.4L10.7 18.2L8.5 16.5L8.2 19.4Z" fill="#E27625" />
+          <path d="M13.3 18.2L15.8 19.4L15.5 16.5L13.3 18.2Z" fill="#E27625" />
+          <path d="M15.8 19.4L13.3 18.2L13.5 19.8L13.5 20.5L15.8 19.4Z" fill="#D5BFB2" />
+          <path d="M8.2 19.4L10.5 20.5L10.5 19.8L10.7 18.2L8.2 19.4Z" fill="#D5BFB2" />
+          <path d="M12 14.5L9.5 13.7L9.9 16.5L12 17.6L14.1 16.5L14.5 13.7L12 14.5Z" fill="#F5841F" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('rabby')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7084FF]" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M16.6 5.2C14.8 4.4 13 6.2 12.1 8.4C10.9 7.5 8.8 7.6 7.3 8.9C5.5 10.4 4.8 13.1 6 15.1C6.9 16.6 8.8 17.5 11.4 17.5H15.8C17.5 17.5 18.7 16.4 18.7 14.8C18.7 13.4 17.8 12.3 16.3 11.9C17.4 9.5 18.3 6 16.6 5.2Z" fill="#FFFFFF" />
+          <circle cx="14.5" cy="13.5" r="1.05" fill="#7084FF" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('phantom')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#AB9FF2]" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12.2 4C8.1 4 4.8 7.5 4.8 11.8V16.6C4.8 18.2 6.2 19.2 7.5 18.4C8.3 17.9 9.1 17.3 9.7 17.3C10.4 17.3 10.9 18.5 12 18.5C13.2 18.5 13.6 17.3 14.3 17.3C14.9 17.3 15.6 18.2 16.6 18.2C18.1 18.2 19.2 16.8 19.2 14.7V11.8C19.2 7.5 16.1 4 12.2 4Z" fill="#FFFFFF" />
+          <circle cx="10.2" cy="11.2" r="1.25" fill="#1C1C28" />
+          <circle cx="14.4" cy="11.2" r="1.25" fill="#1C1C28" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (key.includes('brave')) {
+    return (
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FB542B]/15 border border-[#FB542B]/45" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#FB542B">
+          <path d="M12 2L5 5L4 12L7.5 18.5L12 22L16.5 18.5L20 12L19 5L12 2ZM12 18.2L9.2 15.8L10.6 14.3H13.4L14.8 15.8L12 18.2ZM15.5 11.4L12.9 12.2L12 10.2L11.1 12.2L8.5 11.4L7.7 8.4L12 9.4L16.3 8.4L15.5 11.4Z" />
+        </svg>
+      </span>
+    );
+  }
+
   const letters = name
     .split(/\s+/)
     .map((w) => w[0])
@@ -180,7 +302,7 @@ export function WalletConnectModal({
                         className="h-8 w-8 rounded-lg object-contain"
                       />
                     ) : (
-                      <WalletInitialBadge
+                      <WalletBrandLogo
                         name={connectedWalletName || 'Wallet'}
                         color="#38bdf8"
                       />
@@ -278,7 +400,7 @@ export function WalletConnectModal({
                               className="h-8 w-8 rounded-lg object-contain shrink-0"
                             />
                           ) : (
-                            <WalletInitialBadge name={w.name} color={w.badgeColor} />
+                            <WalletBrandLogo id={w.id} name={w.name} color={w.badgeColor} />
                           )}
                           <div className="min-w-0 text-left flex-1">
                             <div className="text-xs font-semibold text-[var(--ink)] truncate">
@@ -321,7 +443,7 @@ export function WalletConnectModal({
                           rel="noreferrer"
                           className="rb-wallet-row"
                         >
-                          <WalletInitialBadge name={pop.name} color={pop.accent} />
+                          <WalletBrandLogo id={pop.id} name={pop.name} color={pop.accent} />
                           <div className="min-w-0 text-left flex-1">
                             <div className="text-xs font-semibold text-[var(--ink)] truncate">
                               {pop.name}
