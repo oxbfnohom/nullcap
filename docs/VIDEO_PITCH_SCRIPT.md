@@ -50,7 +50,7 @@
 ---
 
 ## Scene 5 — EIP-7702 0-Gas Rescue, 22-Tool MCP & Production Verification (2:20 – 2:45)
-- **Visual:** Briefly show `ANTI-DRAIN` → **1-Click Unified Anti-Drain Shield + 5 live Chain 97 Type-4 EIP-7702 0-gas rescue TXs**, `JUDGE` → **Persistent SQLite WAL Security Audit Ledger + SIWE + Metrics**, and terminal running `npm run verify:all` (`87/87 passing` + `22 live MCP tools`).
+- **Visual:** Briefly show `ANTI-DRAIN` → **1-Click Unified Anti-Drain Shield + 5 live Chain 97 Type-4 EIP-7702 0-gas rescue TXs**, `JUDGE` → **Persistent SQLite WAL Security Audit Ledger + SIWE + Metrics**, and terminal running `npm run verify:all` (`88/88 passing` + `22 live MCP tools`).
 - **Voiceover:**
-  > "Finally, NullCap protects live wallets via a **Chrome MV3 Extension**, **5 live-proven 0-gas EIP-7702 sweeper rescue transactions**, **EIP-4361 SIWE + SQLite WAL Audit Ledger**, and a **real 22-tool MCP server (Spec `2025-03-26`)** so any user's own AI agent can scan scammers & revoke wallets in 1 call — verified end-to-end with **87 passing automated tests** and **30 live BSC Testnet transactions**.
+  > "Finally, NullCap protects live wallets via a **Chrome MV3 Extension**, **5 live-proven 0-gas EIP-7702 sweeper rescue transactions**, **EIP-4361 SIWE + SQLite WAL Audit Ledger**, and a **real 22-tool MCP server (Spec `2025-03-26`)** so any user's own AI agent can scan scammers & revoke wallets in 1 call — verified end-to-end with **88 passing automated tests** and **30 live BSC Testnet transactions**.
   > **NullCap** — complete confidential finance, network privacy, and anti-drain defense on BNB Chain. Thank you!"

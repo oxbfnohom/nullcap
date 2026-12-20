@@ -43,7 +43,7 @@ Autonomous AI agents and everyday DeFi users on BNB Chain face four simultaneous
      - **TX #16 (`REAL_CONFIDENTIAL_SPEND`, `0.50 cUSDT`):** [`0x425f...e11a`](https://testnet.bscscan.com/tx/0x425fa24e68efc5804a069217dbd52b7825f2fa923436efe56fb05d2546a3e11a) — **`531,103 gas`** (**EXACT 0-gas difference!**)
   3. **On-Chain Homomorphic Dark-Pool (`TX #17–#19`) & Blind Solvency (`TX #20`) — LIVE & KMS-Verified:** `NullCapDarkPool.sol` computes overflow-proof encrypted midpoint `(ask >> 1) + (bid >> 1) + ((ask & bid) & 1)` via `FHE.le(ask, bid)` (`TX #19` KMS decrypted: **`1.00 cUSDT` midpoint, qty `2`, 2 Anoma nullifiers burned**) and `FHE.ge(shieldedMargin, threshold)` (`TX #20` KMS decrypted: **`SOLVENT >= 10.00 cUSDT: TRUE`** with exact margin permanently hidden).
   4. **World-First `NullCapAegis.sol` Active Cyber-Deception & Multi-Agent Finance (`TX #21–#25`):** Encrypted `ebool isCompromised` Honeypot Tripwire silently jails post-trap legal `$0.50` spends to `$0.00` without reverting; Blind Performance A2A Escrow settles `$2.00` payout / `$3.00` refund bound to 135B AnomaPay PayAddress; Confidential Syndicate Pool sums hidden shares (`$4 + $6 = $10 >= $9`, `targetMet = TRUE`) with 0% peer share leakage!
-- **Verified Proofs:** **25 live BSC Testnet Zama FHEVM + KMS TXs** (4 Sourcify `exact_match` contracts) + **37/37 Hardhat FHEVM & Rescue tests** + **33/33 Backend tests**.
+- **Verified Proofs:** **25 live BSC Testnet Zama FHEVM + KMS TXs** (4 Sourcify `exact_match` contracts) + **37/37 Hardhat FHEVM & Rescue tests** + **34/34 Backend tests**.
 
 ### Nym Track (*Network Privacy for Wallets, Apps & Agents* — \$10,000)
 - **Real Mixnet Integration:** Uses official `@nymproject/mix-fetch` (smolmix WASM) connecting live to Nym Entry Gateways + 3 Sphinx mix nodes + verified Exit IPRs.
@@ -93,9 +93,17 @@ Making on-chain privacy effortless with official **`@anomaorg/anoma-app-sdk@2.0.
 **Tweet 5/5 (22-Tool MCP Server + Verified Proofs + CTA):**
 NullCap is production-hardened (`SQLite WAL` + `AES-256-GCM` + `SIWE`) and ships a **real 22-tool MCP server (Spec `2025-03-26`, Remote HTTP + Stdio)** so any AI agent can scan scammers & revoke wallets in 1 call (`nullcap_smart_antidrain`).
 
-✅ 37/37 Hardhat FHEVM + 33/33 Backend + 9/9 SDK + 8/8 MV3 Extension Tests (87/87 passing!)
+✅ 37/37 Hardhat FHEVM + 34/34 Backend + 9/9 SDK + 8/8 MV3 Extension Tests (88/88 passing!)
 ✅ **25 Live Zama FHEVM TXs** (4 Sourcify `exact_match` contracts incl. `NullCapDarkPool` & `NullCapAegis`) + **5 Live EIP-7702 Rescue TXs** on BSC Testnet 97
 🔗 Repo: https://github.com/oxbfnohom/nullcap
 🚀 Live App: https://nullcap-livid.vercel.app
 
 Built for the @BNBCHAIN Privacy Hackathon with @zama_fhe, @nymproject & @anoma! #BNBChain #Zama #Nym #AnomaPay #FHE #AIAgents
+
+---
+
+## 4. Judge Demo Note (Copy-Paste Ready for HackQuest Form)
+
+- **On-Chain Proof:** All 4 smart contracts (`NullCapVault`, `NullCapDarkPool`, `NullCapAegis`, `MockUSDT`) are live and Sourcify `exact_match` verified on **BSC Testnet (Chain 97)** with **30 live transactions** linked above.
+- **Live Web App:** `https://nullcap-livid.vercel.app` runs 24/7 on Vercel with interactive Docs (`/docs`), 5-step beginner guide, Universal EIP-6963 multi-wallet connect, verified Chain 97 proof snapshot, and client-side anti-drain fallback.
+- **Full Backend & 22-Tool MCP:** Run locally in 1 command with `npm run server:dev` (or deploy via included `Dockerfile` / `render.yaml`) for the live Nym 5-hop Mixnet proxy, Zama KMS decryptor, SQLite WAL audit ledger, and MCP server (`88/88` automated tests passing).
