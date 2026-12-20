@@ -72,17 +72,13 @@ function WalletBrandLogo({ id, name, color }: { id?: string; name: string; color
 
   if (key.includes('binance')) {
     return (
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#181A20] border border-[#F0B90B]/50" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="#F0B90B">
-          <path d="M12 2.2L15.4 5.6L13.2 7.8L12 6.6L10.8 7.8L8.6 5.6L12 2.2Z" />
-          <path d="M16.9 7.1L20.3 10.5L18.1 12.7L14.7 9.3L16.9 7.1Z" />
-          <path d="M7.1 7.1L9.3 9.3L5.9 12.7L3.7 10.5L7.1 7.1Z" />
-          <path d="M12 9.6L14.4 12L12 14.4L9.6 12L12 9.6Z" />
-          <path d="M12 21.8L8.6 18.4L10.8 16.2L12 17.4L13.2 16.2L15.4 18.4L12 21.8Z" />
-          <path d="M16.9 16.9L14.7 14.7L18.1 11.3L20.3 13.5L16.9 16.9Z" />
-          <path d="M7.1 16.9L3.7 13.5L5.9 11.3L9.3 14.7L7.1 16.9Z" />
-        </svg>
-      </span>
+      <img
+        src="/logos/binance.png"
+        alt="Binance Wallet"
+        width={32}
+        height={32}
+        className="h-8 w-8 shrink-0 rounded-lg object-cover border border-[#F0B90B]/35 bg-black"
+      />
     );
   }
 
@@ -99,12 +95,13 @@ function WalletBrandLogo({ id, name, color }: { id?: string; name: string; color
 
   if (key.includes('bitget') || key.includes('bitkeep')) {
     return (
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#00F0FF]" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M12.2 4.5H16.2L11.1 9.8L16.2 15.1H12.2L7.1 9.8L12.2 4.5Z" fill="#0A1018" />
-          <path d="M11.8 19.5H7.8L12.9 14.2L7.8 8.9H11.8L16.9 14.2L11.8 19.5Z" fill="#0A1018" />
-        </svg>
-      </span>
+      <img
+        src="/logos/bitget.png"
+        alt="Bitget Wallet"
+        width={32}
+        height={32}
+        className="h-8 w-8 shrink-0 rounded-lg object-cover"
+      />
     );
   }
 
