@@ -13,15 +13,15 @@ No plaintext balance or limit ever leaks on-chain. Live on BSC Testnet (Chain ID
 [![Nym 5-Hop Mixnet](https://img.shields.io/badge/Network-Nym%205--Hop%20Mixnet-FB6E4E?style=for-the-badge&labelColor=111827)](https://nym.com/)
 [![AnomaPay SDK](https://img.shields.io/badge/Intents-AnomaPay%20Rust--WASM-EF4444?style=for-the-badge&labelColor=111827)](https://anoma.net/)
 [![BNB Chain Testnet](https://img.shields.io/badge/BNB%20Chain-Testnet%2097-F0B90B?style=for-the-badge&labelColor=111827)](https://testnet.bscscan.com/)
-[![MCP Spec](https://img.shields.io/badge/MCP-22%20Live%20Tools-38BDF8?style=for-the-badge&labelColor=111827)](#-connect-real-ai-agents-mcp-22-tools)
+[![MCP Spec](https://img.shields.io/badge/MCP-22%20Live%20Tools-38BDF8?style=for-the-badge&labelColor=111827)](#connect-real-ai-agents-mcp-22-tools)
 
 [![Live App](https://img.shields.io/badge/Live%20Demo-nullcap--livid.vercel.app-22c55e?style=flat-square)](https://nullcap-livid.vercel.app)
-[![Contracts](https://img.shields.io/badge/contracts-4%20exact__match-success?style=flat-square)](#-deployed-contracts-bsc-testnet-97)
-[![Live TXs](https://img.shields.io/badge/BSC%20Testnet%20proofs-30%20verified%20TXs-38bdf8?style=flat-square)](#-live-on-chain-proofs-30-verified-txs)
-[![Tests](https://img.shields.io/badge/tests-88%2F88%20passing-brightgreen?style=flat-square)](#-testing--verification)
+[![Contracts](https://img.shields.io/badge/contracts-4%20exact__match-success?style=flat-square)](#deployed-contracts-bsc-testnet-97)
+[![Live TXs](https://img.shields.io/badge/BSC%20Testnet%20proofs-30%20verified%20TXs-38bdf8?style=flat-square)](#live-on-chain-proofs-30-verified-txs)
+[![Tests](https://img.shields.io/badge/tests-88%2F88%20passing-brightgreen?style=flat-square)](#testing--verification)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 
-**[Live App](https://nullcap-livid.vercel.app) · [Deployed Contracts](#-deployed-contracts-bsc-testnet-97) · [30 On-Chain Proofs](#-live-on-chain-proofs-30-verified-txs) · [How It Works](#-how-it-works--fhe-native-engineering) · [MCP Setup](#-connect-real-ai-agents-mcp-22-tools) · [Testing](#-testing--verification) · [Submission Docs](./docs/HACKATHON_SUBMISSION.md)**
+**[Live App](https://nullcap-livid.vercel.app) · [Deployed Contracts](#deployed-contracts-bsc-testnet-97) · [30 On-Chain Proofs](#live-on-chain-proofs-30-verified-txs) · [How It Works](#how-it-works--fhe-native-engineering) · [MCP Setup](#connect-real-ai-agents-mcp-22-tools) · [Testing](#testing--verification) · [Submission Docs](./docs/HACKATHON_SUBMISSION.md)**
 
 </div>
 
@@ -29,18 +29,18 @@ No plaintext balance or limit ever leaks on-chain. Live on BSC Testnet (Chain ID
 
 ## Table of Contents
 
-- [Why NullCap](#-why-nullcap)
-- [Target Hackathon Tracks](#-target-hackathon-tracks)
-- [Architecture & Product Preview](#-architecture--product-preview)
-- [How It Works — FHE-Native Engineering](#-how-it-works--fhe-native-engineering)
-- [What's Hidden vs Public (Zama ACL)](#-whats-hidden-vs-public-zama-acl)
-- [Deployed Contracts (BSC Testnet 97)](#-deployed-contracts-bsc-testnet-97)
-- [Live On-Chain Proofs (30 Verified TXs)](#-live-on-chain-proofs-30-verified-txs)
-- [Connect Real AI Agents (MCP, 22 Tools)](#-connect-real-ai-agents-mcp-22-tools)
-- [Honest Execution Scope](#-honest-execution-scope)
-- [Local Development & Production Deploy](#-local-development--production-deploy)
-- [Testing & Verification](#-testing--verification)
-- [Limitations & Mainnet Roadmap](#-limitations--mainnet-roadmap)
+- [Why NullCap](#why-nullcap)
+- [Target Hackathon Tracks](#target-hackathon-tracks)
+- [Architecture & Product Preview](#architecture--product-preview)
+- [How It Works — FHE-Native Engineering](#how-it-works--fhe-native-engineering)
+- [What's Hidden vs Public (Zama ACL)](#whats-hidden-vs-public-zama-acl)
+- [Deployed Contracts (BSC Testnet 97)](#deployed-contracts-bsc-testnet-97)
+- [Live On-Chain Proofs (30 Verified TXs)](#live-on-chain-proofs-30-verified-txs)
+- [Connect Real AI Agents (MCP, 22 Tools)](#connect-real-ai-agents-mcp-22-tools)
+- [Honest Execution Scope](#honest-execution-scope)
+- [Local Development & Production Deploy](#local-development--production-deploy)
+- [Testing & Verification](#testing--verification)
+- [Limitations & Mainnet Roadmap](#limitations--mainnet-roadmap)
 
 ---
 
