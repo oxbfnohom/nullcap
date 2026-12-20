@@ -4118,19 +4118,6 @@ export default function App() {
           </a>
 
           <a
-            href="/judge"
-            className="rb-footer-pill-link"
-            onClick={(e) => {
-              e.preventDefault();
-              toggleUiMode('pro');
-              switchTab('judge');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          >
-            <span>/judge</span>
-          </a>
-
-          <a
             href="https://github.com/oxbfnohom/nullcap"
             target="_blank"
             rel="noreferrer"
