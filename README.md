@@ -197,7 +197,7 @@ To make NullCap effortless for both judges and non-technical users, the dashboar
 
 - `contracts/` — Hardhat + `@fhevm/solidity` + `@zama-fhe/sdk@3.9.2` (**`37/37 PASS`**: 23 `NullCapVault` + 6 `NullCapDarkPool` + 6 `NullCapAegis` + 2 Real On-Chain Drain/Revoke Rescue tests)
 - `sdk/` — `@nullcap/sdk` (**`9/9 PASS`**)
-- `server/` — Modular v2.1.0 Express backend (`SQLite WAL` + `AES-256-GCM` + `EIP-4361 SIWE` + `RLP RPC Firewall`), live Nym 5-Hop Mixnet & JSON-RPC Proxy (`/rpc/bsc-testnet`), live Chain 97 Zama FHEVM Executor & EIP-712 KMS User Decryptor (`zamaLiveExecutor.ts`), official **`@anomaorg/anoma-app-sdk@2.0.1` Rust-WASM ARM bridge** (`anomaPayBridge.ts`), clean-room Phishing Domain & Threat Intel (`threatIntel.ts`), Dark-Pool (`darkPoolIntents.ts`), Aegis Suite (`aegisEngine.ts`), Nym Shadow-Fork Simulator (`shadowSimulator.ts`), and real MCP HTTP + Stdio (**`22 tools`**, **`33/33 backend tests PASS`**)
+- `server/` — Modular v2.1.0 Express backend (`SQLite WAL` + `AES-256-GCM` + `EIP-4361 SIWE` + `RLP RPC Firewall`), live Nym 5-Hop Mixnet & JSON-RPC Proxy (`/rpc/bsc-testnet`), live Chain 97 Zama FHEVM Executor & EIP-712 KMS User Decryptor (`zamaLiveExecutor.ts`), official **`@anomaorg/anoma-app-sdk@2.0.1` Rust-WASM ARM bridge** (`anomaPayBridge.ts`), clean-room Phishing Domain & Threat Intel (`threatIntel.ts`), Dark-Pool (`darkPoolIntents.ts`), Aegis Suite (`aegisEngine.ts`), Nym Shadow-Fork Simulator (`shadowSimulator.ts`), and real MCP HTTP + Stdio (**`22 tools`**, **`34/34 backend tests PASS`**)
 - `web/` — Tailwind CSS v4 + Framer Motion dashboard (`SIMPLE MODE` 3-card playground + `PRO MODE`: `AI CARD`, `ANTI-DRAIN` with Phishing Domain Scanner & 16-Vector Shield, `FINANCE & MCP`, `STEALTH LAB`, and `/judge`)
 - `extension/` — Installable Chrome/Brave/Edge Manifest V3 Anti-Drain Extension (`node extension/test-extension.mjs` → **`8/8 PASS`**)
 - `examples/` — 1-command runnable proofs: `examples/ai-agent-quickstart.mjs` & `examples/mcp-live-demo.mjs` (**`11/11 LIVE MCP STDIO CHECKS PASS`**)
@@ -218,7 +218,7 @@ To make NullCap effortless for both judges and non-technical users, the dashboar
 3. **Production Ops & Audit:** Persistent encrypted volume / Postgres for `nullcap.db`, multisig Timelock governance, and external Solidity + FHE ACL security audit prior to mainnet liquidity launch.
 
 ```bash
-# 1. Run complete monorepo verification (37 Hardhat + 33 Backend + 9 SDK + 8 Extension = 87/87 + TS + Vite)
+# 1. Run complete monorepo verification (37 Hardhat + 34 Backend + 9 SDK + 8 Extension = 88/88 + TS + Vite)
 npm run verify:all
 
 # 2. Terminal 1: Start backend + live Nym Mixnet + JSON-RPC Proxy + 22-tool MCP server

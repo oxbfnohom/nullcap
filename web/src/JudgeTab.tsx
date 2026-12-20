@@ -309,7 +309,7 @@ export function JudgeTab({
               <span style={{ fontWeight: 700, fontSize: '0.84rem' }}>
                 Monorepo Verification (Hardhat + Backend + SDK + Extension)
               </span>
-              <span className="badge-inline lime">87/87 PASS</span>
+              <span className="badge-inline lime">88/88 PASS</span>
             </div>
             <div className="judge-check-row">
               <span style={{ fontWeight: 700, fontSize: '0.84rem' }}>
@@ -692,7 +692,7 @@ export function JudgeTab({
               Zero contract rewrite required — swap 4 environment endpoints &amp; complete external FHE audit to graduate from Chain 97 to BSC Mainnet (56).
             </p>
           </div>
-          <span className="badge-inline lime">87/87 TESTS · DOCKER + RENDER + FLY READY</span>
+          <span className="badge-inline lime">88/88 TESTS · DOCKER + RENDER + FLY READY</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 font-mono text-xs">
           <div className="brut-soft space-y-1">

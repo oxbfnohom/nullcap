@@ -668,7 +668,7 @@ export function DocsTab({
                               ? '~/.hermes/config.yaml'
                               : quickstartClient === 'other'
                                 ? 'mcp.json (Cursor · Windsurf · VS Code · Cline · Zed)'
-                                : 'Clone, test (87/87) & launch locally'}
+                                : 'Clone, test (88/88) & launch locally'}
                       </span>
                       <button
                         type="button"
@@ -865,7 +865,7 @@ export function DocsTab({
                     <span className="font-mono text-[0.7rem] font-semibold uppercase tracking-widest" style={{ color: 'var(--blue-fg)' }}>
                       {currentMeta.eyebrow}
                     </span>
-                    <span className="badge-inline lime">87/87 TESTS · 30 LIVE TXS</span>
+                    <span className="badge-inline lime">88/88 TESTS · 30 LIVE TXS</span>
                   </div>
                   <h1 className="m-0 text-3xl font-bold tracking-tight text-[var(--ink)]">
                     4-Layer privacy &amp; security stack
