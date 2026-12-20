@@ -72,13 +72,15 @@ function WalletBrandLogo({ id, name, color }: { id?: string; name: string; color
 
   if (key.includes('binance')) {
     return (
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#181A20] border border-[#F0B90B]/45" aria-hidden="true">
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#181A20] border border-[#F0B90B]/50" aria-hidden="true">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="#F0B90B">
-          <path d="M12 2.4L15.1 5.5L8.2 12.4L5.1 9.3L12 2.4Z" />
-          <path d="M16.7 7.1L19.8 10.2L12 18L8.9 14.9L16.7 7.1Z" />
-          <path d="M4.2 12L7.3 15.1L4.2 18.2L1.1 15.1L4.2 12Z" transform="translate(0,-3)" />
-          <path d="M12 16.2L15.1 19.3L12 22.4L8.9 19.3L12 16.2Z" />
-          <path d="M19.8 9L22.9 12.1L19.8 15.2L16.7 12.1L19.8 9Z" />
+          <path d="M12 2.2L15.4 5.6L13.2 7.8L12 6.6L10.8 7.8L8.6 5.6L12 2.2Z" />
+          <path d="M16.9 7.1L20.3 10.5L18.1 12.7L14.7 9.3L16.9 7.1Z" />
+          <path d="M7.1 7.1L9.3 9.3L5.9 12.7L3.7 10.5L7.1 7.1Z" />
+          <path d="M12 9.6L14.4 12L12 14.4L9.6 12L12 9.6Z" />
+          <path d="M12 21.8L8.6 18.4L10.8 16.2L12 17.4L13.2 16.2L15.4 18.4L12 21.8Z" />
+          <path d="M16.9 16.9L14.7 14.7L18.1 11.3L20.3 13.5L16.9 16.9Z" />
+          <path d="M7.1 16.9L3.7 13.5L5.9 11.3L9.3 14.7L7.1 16.9Z" />
         </svg>
       </span>
     );
@@ -108,19 +110,19 @@ function WalletBrandLogo({ id, name, color }: { id?: string; name: string; color
 
   if (key.includes('metamask')) {
     return (
-      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F6851B]/15 border border-[#F6851B]/45" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <path d="M20.5 3.2L13.1 8.7L14.5 5.4L20.5 3.2Z" fill="#E17726" />
-          <path d="M3.5 3.2L10.8 8.8L9.5 5.4L3.5 3.2Z" fill="#E27625" />
-          <path d="M17.8 16.4L15.8 19.4L20 20.6L21.2 16.5L17.8 16.4Z" fill="#E27625" />
-          <path d="M2.8 16.5L4 20.6L8.2 19.4L6.2 16.4L2.8 16.5Z" fill="#E27625" />
-          <path d="M7.9 10.9L6.8 12.6L11 12.8L10.8 8.3L7.9 10.9Z" fill="#E27625" />
-          <path d="M16.1 10.9L13.1 8.2L13 12.8L17.2 12.6L16.1 10.9Z" fill="#E27625" />
-          <path d="M8.2 19.4L10.7 18.2L8.5 16.5L8.2 19.4Z" fill="#E27625" />
-          <path d="M13.3 18.2L15.8 19.4L15.5 16.5L13.3 18.2Z" fill="#E27625" />
-          <path d="M15.8 19.4L13.3 18.2L13.5 19.8L13.5 20.5L15.8 19.4Z" fill="#D5BFB2" />
-          <path d="M8.2 19.4L10.5 20.5L10.5 19.8L10.7 18.2L8.2 19.4Z" fill="#D5BFB2" />
-          <path d="M12 14.5L9.5 13.7L9.9 16.5L12 17.6L14.1 16.5L14.5 13.7L12 14.5Z" fill="#F5841F" />
+      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F6851B]/18 border border-[#F6851B]/50" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M21 3L13.1 8.9L14.6 5.3L21 3Z" fill="#E17726" />
+          <path d="M3 3L10.8 9L9.4 5.3L3 3Z" fill="#E27625" />
+          <path d="M14.6 5.3L13.1 8.9L17.4 10.7L19.6 7.7L21 3L14.6 5.3Z" fill="#F6851B" />
+          <path d="M9.4 5.3L3 3L4.4 7.7L6.6 10.7L10.9 8.9L9.4 5.3Z" fill="#F6851B" />
+          <path d="M6.6 10.7L5.1 15.8L9.6 16L10.9 8.9L6.6 10.7Z" fill="#E27625" />
+          <path d="M17.4 10.7L13.1 8.9L14.4 16L18.9 15.8L17.4 10.7Z" fill="#E27625" />
+          <path d="M10.9 8.9L9.6 16L12 17.5L14.4 16L13.1 8.9L10.9 8.9Z" fill="#F6851B" />
+          <path d="M5.1 15.8L7.2 20.6L11.2 19.3L9.6 16L5.1 15.8Z" fill="#CD6116" />
+          <path d="M18.9 15.8L14.4 16L12.8 19.3L16.8 20.6L18.9 15.8Z" fill="#CD6116" />
+          <path d="M9.6 16L11.2 19.3H12.8L14.4 16L12 17.5L9.6 16Z" fill="#E4BFB0" />
+          <path d="M10.2 19.3L12 20.8L13.8 19.3H10.2Z" fill="#233447" />
         </svg>
       </span>
     );
